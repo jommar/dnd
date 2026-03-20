@@ -173,7 +173,7 @@ test-results/
 .husky/_/
 
 # Lint-staged
-.lintstagedrc*
+.lintstagedrc.*
 
 # Custom
 .elasticbeanstalk/
