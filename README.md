@@ -134,6 +134,13 @@ dnd-game/
 - **Redis 7** - Cache and session store
 - **Environment Variables** - Configuration management
 
+### Development Tooling
+- **ESLint** - Code linting and quality enforcement
+- **Prettier** - Code formatting and consistency
+- **Husky** - Git hooks for commit validation
+- **lint-staged** - Pre-commit automated formatting
+- **Vitest** - Testing framework (v3.2.0 for Nuxt compatibility)
+
 ## 🎮 Core Features
 
 ### ✅ Phase 1: Foundation (Completed)

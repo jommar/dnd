@@ -48,6 +48,9 @@ docker-compose ps
 ```bash
 # Install Node.js dependencies
 npm install
+
+# Note: Vitest version is pinned to ^3.2.0 for compatibility with Nuxt test utilities
+# Other dependencies include ESLint, Prettier, Husky for code quality automation
 ```
 
 ### 5. Database Setup
