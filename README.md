@@ -50,6 +50,20 @@ npm run dev
 - Create or join a game session
 - Open the play screen and use the dice roller / mock AI GM
 
+### Multiplayer Play
+1. Start the app and make sure both players can reach the same URL.
+2. Log in with separate Google accounts.
+3. Each player creates a character from the Characters page.
+4. One player creates a session from the Sessions page.
+5. The second player joins that same session.
+6. Both players click `Enter` on the same session.
+7. Use the shared Game Chat in the play screen to talk and coordinate actions.
+
+Notes:
+- Session chat is shared per session and refreshes automatically.
+- Messages are labeled with the selected character name.
+- The AI Game Master response path is still mock-based for now.
+
 ## 📁 Project Structure
 
 ```
@@ -162,7 +176,7 @@ dnd-game/
 ### 📋 Phase 3: AI Integration (Planned)
 - [ ] OpenRouter API integration
 - [~] AI Game Master implementation
-- [ ] Real-time chat system
+- [~] Session chat for multiplayer play
 - [ ] Turn management
 - [ ] Game state persistence
 
@@ -220,9 +234,9 @@ npm run test:coverage    # Generate test coverage
 
 ### Current Status
 - **Overall Completion**: MVP foundation in place
-- **Working Now**: character CRUD, dice rolling, session create/list/join/leave, play screen, mock AI GM responses
-- **Partially Working**: Google OAuth path
-- **Not Yet Implemented**: real-time chat, turn management, persistent gameplay messaging, real OpenRouter integration
+- **Working Now**: Google OAuth login, character CRUD, dice rolling, session create/list/join/leave, shared session chat, play screen, mock AI GM responses
+- **Partially Working**: multiplayer play uses session-backed polling instead of realtime sockets
+- **Not Yet Implemented**: turn management, full game state persistence, real OpenRouter integration
 
 ### Feature Status
 See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status indicators (🟢 Not Started / 🟡 In Progress / ✅ Completed / 🔴 Blocked).
