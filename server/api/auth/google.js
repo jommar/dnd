@@ -1,13 +1,15 @@
 import { OAuth2Client } from 'google-auth-library';
+import { getGoogleCallbackUrl } from '../../utils/google-oauth.js';
 
 // Google OAuth authentication endpoint
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
+  const redirectUri = getGoogleCallbackUrl(event, config);
   
   const client = new OAuth2Client(
     config.googleClientId,
     config.googleClientSecret,
-    `${config.public.appUrl}/api/auth/google/callback`
+    redirectUri
   );
 
   const authorizeUrl = client.generateAuthUrl({

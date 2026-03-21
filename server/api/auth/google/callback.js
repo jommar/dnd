@@ -2,6 +2,7 @@ import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import db from '~/lib/db';
+import { getGoogleCallbackUrl } from '../../../utils/google-oauth.js';
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
@@ -15,10 +16,11 @@ export default defineEventHandler(async (event) => {
   }
 
   const config = useRuntimeConfig();
+  const redirectUri = getGoogleCallbackUrl(event, config);
   const client = new OAuth2Client(
     config.googleClientId,
     config.googleClientSecret,
-    `${config.public.appUrl}/api/auth/google/callback`
+    redirectUri
   );
 
   try {
