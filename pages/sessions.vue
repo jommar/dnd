@@ -126,6 +126,13 @@
         </div>
         
         <div class="flex justify-end space-x-2">
+          <button
+            v-if="session.isGameMaster"
+            @click="deleteSession(session)"
+            class="px-4 py-2 bg-red-700 hover:bg-red-800 rounded transition"
+          >
+            Delete
+          </button>
           <button 
             v-if="!session.isPlayer && ['pending', 'active'].includes(session.status) && session.playerCount < session.maxPlayers"
             @click="joinSession(session)"
@@ -269,6 +276,21 @@ async function leaveSession(session) {
   } catch (error) {
     console.error('Error leaving session:', error)
     alert(error.data?.message || 'Failed to leave session')
+  }
+}
+
+async function deleteSession(session) {
+  if (!confirm(`Delete session "${session.name}"? This cannot be undone.`)) return
+
+  try {
+    await $fetch(`/api/sessions/${session.id}`, {
+      method: 'DELETE',
+    })
+
+    sessions.value = sessions.value.filter(existingSession => existingSession.id !== session.id)
+  } catch (error) {
+    console.error('Error deleting session:', error)
+    alert(error.data?.message || 'Failed to delete session')
   }
 }
 
