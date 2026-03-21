@@ -37,7 +37,8 @@ export default defineEventHandler(async (event) => {
       const membership = await db('session_players')
         .select('session_players.character_id', 'characters.name as character_name')
         .leftJoin('characters', 'session_players.character_id', 'characters.id')
-        .where({ session_id: sessionId, user_id: userId })
+        .where('session_players.session_id', sessionId)
+        .where('session_players.user_id', userId)
         .first();
 
       return {

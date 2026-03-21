@@ -49,7 +49,8 @@ async function getSessionContext(sessionId, userId) {
   const membership = await db('session_players')
     .select('session_players.character_id', 'characters.name as character_name')
     .leftJoin('characters', 'session_players.character_id', 'characters.id')
-    .where({ session_id: sessionId, user_id: userId })
+    .where('session_players.session_id', sessionId)
+    .where('session_players.user_id', userId)
     .first();
 
   const isGameMaster = session.game_master_id === userId;
@@ -190,6 +191,14 @@ export default defineEventHandler(async (event) => {
         payload?.error?.message ||
         payload?.message ||
         'OpenRouter request failed';
+
+      console.error('OpenRouter provider error:', {
+        status: response.status,
+        statusText: response.statusText,
+        model: runtimeConfig.aiModel,
+        sessionId: sessionId || null,
+        payload,
+      });
 
       throw createError({
         statusCode: 502,

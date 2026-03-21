@@ -27,7 +27,7 @@ export default defineNuxtConfig({
   // Dev server configuration
   devServer: {
     port: process.env.PORT ? parseInt(process.env.PORT) : 3000,
-    host: '0.0.0.0', // Listen on all interfaces
+    host: process.env.HOST || 'localhost',
   },
 
   // Runtime configuration (environment variables)
