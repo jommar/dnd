@@ -35,6 +35,10 @@ export default defineNuxtConfig({
     public: {
       appUrl: process.env.APP_URL || 'http://localhost:3000',
       apiUrl: process.env.API_URL || 'http://localhost:3000/api',
+      aiConfigured: Boolean(
+        process.env.OPENROUTER_API_KEY &&
+        process.env.OPENROUTER_API_KEY !== 'your_openrouter_api_key_here'
+      ),
       featureFlags: {
         aiGmEnabled: process.env.FEATURE_AI_GM_ENABLED === 'true',
         realTimeChatEnabled: process.env.FEATURE_REAL_TIME_CHAT_ENABLED === 'true',

@@ -132,6 +132,9 @@
         <!-- Action buttons -->
         <div class="bg-gray-800 rounded-xl p-6">
           <h3 class="text-xl font-bold text-white mb-4">Actions</h3>
+          <div v-if="!aiConfigured" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+            AI Game Master is not configured. Set `OPENROUTER_API_KEY` in `.env` and restart the app.
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <button @click="performAction('move')" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
               <div class="text-center">
@@ -157,7 +160,14 @@
                 <div class="text-sm text-gray-300">Interact</div>
               </div>
             </button>
-            <button @click="askAI" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition col-span-2">
+            <button
+              @click="askAI"
+              :disabled="!aiConfigured"
+              :class="[
+                'p-3 rounded transition col-span-2',
+                aiConfigured ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
+              ]"
+            >
               <div class="text-center">
                 <div class="text-2xl mb-1">🤖</div>
                 <div class="text-sm text-gray-300">Ask AI Game Master</div>
@@ -174,6 +184,7 @@
 import DiceRoller from '../components/DiceRoller.vue'
 
 const route = useRoute()
+const runtimeConfig = useRuntimeConfig()
 const showChat = ref(true)
 const showCharacters = ref(true)
 const chatInput = ref('')
@@ -187,6 +198,7 @@ const sessionId = computed(() => {
   const value = route.query.session
   return typeof value === 'string' ? value : ''
 })
+const aiConfigured = computed(() => Boolean(runtimeConfig.public.aiConfigured))
 
 const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma']
 
@@ -372,10 +384,27 @@ async function performAction(action) {
 
 async function askAI() {
   try {
+    if (!aiConfigured.value) {
+      alert('AI Game Master is not configured. Set OPENROUTER_API_KEY in .env and restart the app.')
+      return
+    }
+
+    const playerPrompt = chatInput.value.trim() || 'What happens next in our adventure?'
+
+    if (chatInput.value.trim()) {
+      await postMessage({
+        content: playerPrompt,
+        messageType: 'chat',
+        senderType: 'player',
+        characterId: selectedCharacterId.value || undefined,
+      })
+      chatInput.value = ''
+    }
+
     const response = await $fetch('/api/ai/generate', {
       method: 'POST',
       body: {
-        prompt: 'What happens next in our adventure?',
+        prompt: playerPrompt,
         sessionId: sessionId.value || 'demo',
       },
     })
@@ -386,7 +415,7 @@ async function askAI() {
       senderType: 'gm',
       aiGenerated: true,
       metadata: {
-        prompt: 'What happens next in our adventure?',
+        prompt: playerPrompt,
         isMock: response.data.isMock,
       },
     })
