@@ -935,11 +935,15 @@ async function loadMessages(showLoading = true, { autoScroll = false } = {}) {
       }
     }
     
-    // Sort by timestamp or ID to maintain order
+    // Sort by sequenceId, timestamp, or ID to maintain order
     mergedMessages.sort((a, b) => {
-      // Try to sort by timestamp if available
-      if (a.created_at && b.created_at) {
-        return new Date(a.created_at) - new Date(b.created_at)
+      // Try to sort by sequenceId if available (most reliable)
+      if (a.sequenceId !== undefined && b.sequenceId !== undefined) {
+        return a.sequenceId - b.sequenceId
+      }
+      // Fall back to timestamp
+      if (a.createdAt && b.createdAt) {
+        return new Date(a.createdAt) - new Date(b.createdAt)
       }
       // Fall back to ID comparison
       if (a.id && b.id) {

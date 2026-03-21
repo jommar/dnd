@@ -45,6 +45,7 @@ function formatMessage(message, { userId, isGameMaster } = {}) {
     messageType: message.message_type,
     metadata,
     createdAt: message.created_at,
+    sequenceId: message.sequence_id,
     canDelete: Boolean(
       isGameMaster ||
       (
