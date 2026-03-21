@@ -1,6 +1,6 @@
 # D&D Tabletop Game with AI Game Master
 
-A web-based Dungeons & Dragons tabletop game powered by AI, featuring Google OAuth authentication, real-time gameplay, and an intelligent AI Game Master using OpenRouter.
+A Nuxt 3 web app for lightweight D&D sessions with character management, session browser/join flow, dice rolling, guest-mode auth bypass for MVP, and a mock AI Game Master response path.
 
 ## 🎯 Project Vision
 
@@ -44,10 +44,11 @@ npm run dev
 ```
 
 ### Access the Application
-- Open browser to: http://localhost:3000
-- Login with Google OAuth
+- Open browser to the configured app URL or local dev port
+- If `SKIP_AUTHENTICATION=true`, the app uses a demo user for MVP flows
 - Create your first character
-- Start or join a game session
+- Create or join a game session
+- Open the play screen and use the dice roller / mock AI GM
 
 ## 📁 Project Structure
 
@@ -150,17 +151,17 @@ dnd-game/
 - [x] Setup guides and procedures
 
 ### 🔄 Phase 2: Implementation (In Progress)
-- [ ] Nuxt 3 project setup
-- [ ] Docker Compose configuration
-- [ ] Google OAuth authentication
-- [ ] Database schema implementation
-- [ ] Character creation system
-- [ ] Dice rolling mechanics
-- [ ] Basic game session management
+- [x] Nuxt 3 project setup
+- [x] Docker Compose configuration
+- [~] Google OAuth authentication
+- [x] Database schema implementation
+- [x] Character creation system
+- [x] Dice rolling mechanics
+- [x] Basic game session management
 
 ### 📋 Phase 3: AI Integration (Planned)
 - [ ] OpenRouter API integration
-- [ ] AI Game Master implementation
+- [~] AI Game Master implementation
 - [ ] Real-time chat system
 - [ ] Turn management
 - [ ] Game state persistence
@@ -218,11 +219,10 @@ npm run test:coverage    # Generate test coverage
 ## 📊 Progress Tracking
 
 ### Current Status
-- **Overall Completion**: 20%
-- **Documentation**: 100% complete
-- **Foundation Setup**: 0% complete
-- **Core Features**: 0% complete
-- **AI Integration**: 0% complete
+- **Overall Completion**: MVP foundation in place
+- **Working Now**: character CRUD, dice rolling, session create/list/join/leave, play screen, mock AI GM responses
+- **Partially Working**: Google OAuth path
+- **Not Yet Implemented**: real-time chat, turn management, persistent gameplay messaging, real OpenRouter integration
 
 ### Feature Status
 See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status indicators (🟢 Not Started / 🟡 In Progress / ✅ Completed / 🔴 Blocked).

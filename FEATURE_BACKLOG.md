@@ -39,6 +39,7 @@ Features for post-MVP expansion and advanced gameplay.
 
 #### F002: Character Creation
 **User Story**: As a player, I want to create a D&D character with basic attributes so I can participate in games.
+- **Implementation Status**: MVP working
 - **Acceptance Criteria**:
   - Character creation form with validation
   - Basic attributes (STR, DEX, CON, INT, WIS, CHA)
@@ -55,6 +56,7 @@ Features for post-MVP expansion and advanced gameplay.
 
 #### F003: Dice Rolling System
 **User Story**: As a player, I want to roll virtual dice so I can resolve game actions.
+- **Implementation Status**: MVP working
 - **Acceptance Criteria**:
   - Support for standard dice notations (d4, d6, d8, d10, d12, d20, d100)
   - Ability to roll multiple dice (2d6, 3d8, etc.)
@@ -71,6 +73,7 @@ Features for post-MVP expansion and advanced gameplay.
 
 #### F004: Basic Game Session
 **User Story**: As a player, I want to create or join a game session so I can play with others.
+- **Implementation Status**: MVP working
 - **Acceptance Criteria**:
   - Create new game session with name and description
   - Join existing game sessions
@@ -89,6 +92,7 @@ Features for post-MVP expansion and advanced gameplay.
 
 #### F101: AI Game Master Integration
 **User Story**: As a player, I want the AI to act as Game Master so I can have guided gameplay.
+- **Implementation Status**: Mock only
 - **Acceptance Criteria**:
   - AI responds to player actions and questions
   - Maintains conversation context
