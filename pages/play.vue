@@ -891,15 +891,8 @@ async function loadMessages(showLoading = true, { autoScroll = false } = {}) {
     const response = await $fetch(`/api/sessions/${sessionId.value}/messages`)
     const newMessages = response.data || []
     
-    // Check if we have any completed AI messages (no streaming flag)
-    const hasCompletedAiMessages = newMessages.some(msg => 
-      isAiMessage(msg) && !msg.metadata?.streaming
-    )
-    
-    // Filter new messages: if we have completed AI messages, exclude streaming AI messages
-    const filteredNewMessages = hasCompletedAiMessages 
-      ? newMessages.filter(msg => !(isAiMessage(msg) && isStreamingAiMessage(msg)))
-      : newMessages
+    // Don't filter streaming messages - show them during streaming
+    const filteredNewMessages = newMessages
     
     // Merge new messages with existing messages to avoid duplicates
     // Create a map of existing messages by ID for quick lookup
@@ -1536,6 +1529,36 @@ async function chooseAiOption(message, option) {
 async function streamAiResponse(playerPrompt) {
   aiStreaming.value = true
   startMessageRefresh()
+  
+  // Create a client-side streaming message for immediate feedback
+  const streamingMessageId = `streaming-${Date.now()}`
+  const streamingMessage = {
+    id: streamingMessageId,
+    sessionId: sessionId.value,
+    senderType: 'gm',
+    senderId: null,
+    characterId: null,
+    sender: 'AI Game Master',
+    text: '...',
+    messageType: 'gm_narrative',
+    metadata: {
+      streaming: true,
+      prompt: playerPrompt,
+    },
+    createdAt: new Date().toISOString(),
+    time: new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    canDelete: false,
+  }
+  
+  // Add the streaming message to chat
+  if (!chatMessages.value.some(msg => msg.id === streamingMessageId)) {
+    chatMessages.value.push(streamingMessage)
+    scrollChatToBottom()
+  }
+
   const response = await fetch('/api/ai/generate', {
     method: 'POST',
     headers: {
@@ -1550,10 +1573,14 @@ async function streamAiResponse(playerPrompt) {
 
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
-    throw new Error(payload?.message || payload?.statusMessage || 'AI Game Master is currently unavailable.')
+    // Remove the streaming message on error
+    chatMessages.value = chatMessages.value.filter(msg => msg.id !== streamingMessageId)
+    throw new Error(payload?.message || payload?.statusText || 'AI Game Master is currently unavailable.')
   }
 
   if (!response.body) {
+    // Remove the streaming message on error
+    chatMessages.value = chatMessages.value.filter(msg => msg.id !== streamingMessageId)
     throw new Error('Streaming response is not available in this browser.')
   }
 
@@ -1580,16 +1607,29 @@ async function streamAiResponse(playerPrompt) {
         if (!parsed.data) continue
 
         if (parsed.event === 'token') {
+          // Update the streaming message with the token data
+          const streamingMsgIndex = chatMessages.value.findIndex(msg => msg.id === streamingMessageId)
+          if (streamingMsgIndex !== -1) {
+            // Append the token data to the streaming message
+            const currentText = chatMessages.value[streamingMsgIndex].text || ''
+            chatMessages.value[streamingMsgIndex].text = currentText + parsed.data
+            scrollChatToBottom()
+          }
+          // Also load messages from server to get the server-side streaming message
           await loadMessages(false, { autoScroll: true })
           continue
         }
 
         if (parsed.event === 'done') {
+          // Remove the client-side streaming message - server will have the final message
+          chatMessages.value = chatMessages.value.filter(msg => msg.id !== streamingMessageId)
           await loadMessages(false, { autoScroll: true })
           continue
         }
 
         if (parsed.event === 'error') {
+          // Remove the streaming message on error
+          chatMessages.value = chatMessages.value.filter(msg => msg.id !== streamingMessageId)
           throw new Error(
             typeof parsed.data === 'string'
               ? parsed.data
@@ -1600,8 +1640,11 @@ async function streamAiResponse(playerPrompt) {
     }
 
     buffer += decoder.decode()
+    // Final load to get the completed message
     await loadMessages(false, { autoScroll: true })
   } catch (error) {
+    // Remove the streaming message on error
+    chatMessages.value = chatMessages.value.filter(msg => msg.id !== streamingMessageId)
     throw error
   } finally {
     try {
