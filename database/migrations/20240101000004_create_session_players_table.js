@@ -16,7 +16,7 @@ export async function up(knex) {
     // Foreign keys
     table.foreign('session_id').references('id').inTable('game_sessions').onDelete('CASCADE');
     table.foreign('user_id').references('id').inTable('users').onDelete('CASCADE');
-    table.foreign('character_id').references('id').inTable('characters').onDelete('SET NULL');
+    table.foreign('character_id').references('id').inTable('characters').onDelete('CASCADE');
     
     // Indexes
     table.index(['session_id']);

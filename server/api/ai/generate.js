@@ -1,6 +1,4 @@
 // AI Game Master integration endpoint
-import { config } from '../../../lib/config.js';
-
 // Simple AI response generator
 export default defineEventHandler(async (event) => {
   try {

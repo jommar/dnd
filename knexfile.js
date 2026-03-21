@@ -1,7 +1,8 @@
 // Knex.js Configuration for D&D Tabletop Game
 // This file defines database connections for different environments
 
-require('dotenv').config();
+import { config } from 'dotenv';
+config();
 
 // Helper function to parse database URL if provided
 function parseDatabaseUrl() {
@@ -89,7 +90,7 @@ const productionConfig = {
 };
 
 // Export configurations for different environments
-module.exports = {
+export default {
   development: developmentConfig,
   test: testConfig,
   production: productionConfig,

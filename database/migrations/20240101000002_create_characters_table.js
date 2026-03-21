@@ -3,7 +3,7 @@
 
 export async function up(knex) {
   return knex.schema.createTable('characters', (table) => {
-    table.string('id', 36).primary().defaultTo(knex.raw('UUID()'));
+    table.string('id', 36).primary();
     table.string('user_id', 36).notNullable();
     table.string('name', 100).notNullable();
     table.string('race', 50).notNullable();
@@ -26,9 +26,9 @@ export async function up(knex) {
     table.integer('speed').notNullable().defaultTo(30);
     
     // JSON fields for flexible data
-    table.json('inventory').defaultTo(knex.raw('JSON_OBJECT()'));
-    table.json('equipment').defaultTo(knex.raw('JSON_OBJECT()'));
-    table.json('spells').defaultTo(knex.raw('JSON_ARRAY()'));
+    table.json('inventory');
+    table.json('equipment');
+    table.json('spells');
     
     // Descriptive fields
     table.text('background');
@@ -36,7 +36,7 @@ export async function up(knex) {
     table.text('appearance');
     
     table.timestamp('created_at').defaultTo(knex.fn.now());
-    table.timestamp('updated_at').defaultTo(knex.fn.now()).updateTo(knex.fn.now());
+    table.timestamp('updated_at').defaultTo(knex.fn.now());
     
     // Foreign keys
     table.foreign('user_id').references('id').inTable('users').onDelete('CASCADE');

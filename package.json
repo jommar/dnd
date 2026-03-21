@@ -10,36 +10,29 @@
     "start": "nuxt start",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    
     "db:migrate": "knex migrate:latest",
     "db:migrate:rollback": "knex migrate:rollback",
     "db:migrate:make": "knex migrate:make",
     "db:seed": "knex seed:run",
     "db:seed:make": "knex seed:make",
-    
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
     "docker:logs": "docker-compose logs -f",
     "docker:reset": "docker-compose down -v && docker-compose up -d",
-    
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "type-check": "nuxt typecheck",
-    
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
     "test:e2e": "playwright test",
-    
     "docs:validate": "node scripts/validate-docs.js",
     "docs:timestamp": "node scripts/update-timestamps.js",
     "docs:check-commit": "node scripts/validate-commit-msg.js",
     "docs:check-links": "npx markdown-link-check",
-    
     "commit": "cz",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
-    
     "prepare": "husky install"
   },
   "dependencies": {
@@ -48,6 +41,7 @@
     "@sidebase/nuxt-session": "^0.2.0-beta.1",
     "axios": "^1.6.0",
     "dotenv": "^16.3.0",
+    "google-auth-library": "^10.6.2",
     "jsonwebtoken": "^9.0.0",
     "knex": "^3.0.0",
     "mysql2": "^3.0.0",

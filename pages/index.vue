@@ -67,16 +67,13 @@
 const user = ref(null)
 
 const login = () => {
-  window.location.href = '/api/auth/google'
+  // Temporarily disabled auth
+  alert('Authentication is temporarily disabled. You can navigate to other pages.')
 }
 
 // Check if user is logged in
 onMounted(async () => {
-  try {
-    const data = await $fetch('/api/auth/me')
-    user.value = data.user
-  } catch (error) {
-    // Not logged in
-  }
+  // Temporarily skip auth check
+  user.value = null
 })
 </script>

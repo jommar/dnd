@@ -3,14 +3,14 @@
 
 export async function up(knex) {
   return knex.schema.createTable('game_messages', (table) => {
-    table.string('id', 36).primary().defaultTo(knex.raw('UUID()'));
+    table.string('id', 36).primary();
     table.string('session_id', 36).notNullable();
     table.enum('sender_type', ['player', 'gm', 'system']).notNullable();
     table.string('sender_id', 36).nullable(); // user_id for players, NULL for gm/system
     table.string('character_id', 36).nullable(); // NULL for gm/system messages
     table.text('content').notNullable();
     table.enum('message_type', ['chat', 'action', 'dice_roll', 'system', 'gm_narrative']).defaultTo('chat');
-    table.json('metadata').defaultTo(knex.raw('JSON_OBJECT()')); // dice results, action details, etc.
+    table.json('metadata'); // dice results, action details, etc.
     table.timestamp('created_at').defaultTo(knex.fn.now());
     
     // Foreign keys

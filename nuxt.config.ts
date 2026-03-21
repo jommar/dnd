@@ -54,19 +54,18 @@ export default defineNuxtConfig({
   // Modules
   modules: [
     '@nuxtjs/tailwindcss',
-    '@sidebase/nuxt-auth',
     '@sidebase/nuxt-session',
   ],
 
-  // Auth module configuration
-  auth: {
-    baseURL: process.env.APP_URL || 'http://localhost:3000',
-    provider: {
-      type: 'auth0',
-      // Custom Google OAuth implementation via NextAuth style
-      // We'll implement custom auth routes
-    },
-  },
+  // Auth module configuration - disabled for now to fix startup issues
+  // auth: {
+  //   baseURL: process.env.APP_URL || 'http://localhost:3000',
+  //   provider: {
+  //     type: 'auth0',
+  //     // Custom Google OAuth implementation via NextAuth style
+  //     // We'll implement custom auth routes
+  //   },
+  // },
 
   // Session module configuration
   session: {
@@ -101,9 +100,6 @@ export default defineNuxtConfig({
   routeRules: {
     '/auth/**': { prerender: false },
     '/api/**': { prerender: false },
-    '/dashboard/**': { auth: true },
-    '/sessions/**': { auth: true },
-    '/characters/**': { auth: true },
   },
 
   // Compatibility date

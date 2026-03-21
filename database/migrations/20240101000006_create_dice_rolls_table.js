@@ -3,7 +3,7 @@
 
 export async function up(knex) {
   return knex.schema.createTable('dice_rolls', (table) => {
-    table.string('id', 36).primary().defaultTo(knex.raw('UUID()'));
+    table.string('id', 36).primary();
     table.string('session_id', 36).notNullable();
     table.string('user_id', 36).notNullable();
     table.string('character_id', 36).nullable();
