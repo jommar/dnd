@@ -54,7 +54,7 @@
         <!-- Dice roller -->
         <div class="bg-gray-800 rounded-xl p-6">
           <h3 class="text-xl font-bold text-white mb-4">Dice Roller</h3>
-          <DiceRoller />
+          <DiceRoller :session-id="sessionId" :character-id="selectedCharacterId" />
         </div>
       </div>
       
@@ -173,12 +173,17 @@
 <script setup>
 import DiceRoller from '../components/DiceRoller.vue'
 
+const route = useRoute()
 const showChat = ref(true)
 const showCharacters = ref(true)
 const chatInput = ref('')
 const selectedCharacterId = ref('')
 const characters = ref([])
 const selectedCharacter = ref(null)
+const sessionId = computed(() => {
+  const value = route.query.session
+  return typeof value === 'string' ? value : ''
+})
 
 const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma']
 
@@ -199,7 +204,10 @@ const chatMessages = ref([
 
 // Fetch characters on mount
 onMounted(async () => {
-  await loadCharacters()
+  await Promise.all([
+    loadCharacters(),
+    loadSession(),
+  ])
 })
 
 async function loadCharacters() {
@@ -213,6 +221,23 @@ async function loadCharacters() {
     }
   } catch (error) {
     console.error('Failed to load characters:', error)
+  }
+}
+
+async function loadSession() {
+  if (!sessionId.value) return
+
+  try {
+    const response = await $fetch(`/api/sessions/${sessionId.value}`)
+    session.value = response.data
+  } catch (error) {
+    console.error('Failed to load session:', error)
+    chatMessages.value.unshift({
+      id: Date.now(),
+      sender: 'System',
+      text: 'Unable to load the selected session. Using demo session details instead.',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    })
   }
 }
 
@@ -265,7 +290,7 @@ async function askAI() {
       method: 'POST',
       body: {
         prompt: 'What happens next in our adventure?',
-        sessionId: 'demo',
+        sessionId: sessionId.value || 'demo',
       },
     })
     

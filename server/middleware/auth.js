@@ -2,6 +2,32 @@
 import jwt from 'jsonwebtoken';
 import db from '~/lib/db';
 
+const DEMO_USER = {
+  id: 'temp-user-id',
+  google_id: 'temp-google-id',
+  email: 'temp@example.com',
+  display_name: 'Temp User',
+  avatar_url: null,
+  is_active: true,
+};
+
+export async function ensureDemoUser() {
+  await db('users')
+    .insert(DEMO_USER)
+    .onConflict('id')
+    .merge({
+      google_id: DEMO_USER.google_id,
+      email: DEMO_USER.email,
+      display_name: DEMO_USER.display_name,
+      avatar_url: DEMO_USER.avatar_url,
+      is_active: DEMO_USER.is_active,
+      updated_at: db.fn.now(),
+      last_login_at: db.fn.now(),
+    });
+
+  return DEMO_USER;
+}
+
 export async function verifyToken(token) {
   const config = useRuntimeConfig();
   try {
@@ -13,7 +39,8 @@ export async function verifyToken(token) {
 
 export async function requireAuth(event) {
   if (process.env.SKIP_AUTHENTICATION === 'true') {
-    return { userId: 'temp-user-id', email: 'temp@example.com' };
+    const user = await ensureDemoUser();
+    return { userId: user.id, email: user.email };
   }
 
   const config = useRuntimeConfig();
@@ -43,7 +70,8 @@ export async function requireAuth(event) {
 
 export async function optionalAuth(event) {
   if (process.env.SKIP_AUTHENTICATION === 'true') {
-    return { userId: 'temp-user-id', email: 'temp@example.com' };
+    const user = await ensureDemoUser();
+    return { userId: user.id, email: user.email };
   }
 
   const config = useRuntimeConfig();
@@ -69,13 +97,7 @@ export function generateToken(userId, email) {
 
 export async function getUserById(userId) {
   if (userId === 'temp-user-id') {
-    return {
-      id: userId,
-      email: 'temp@example.com',
-      display_name: 'Temp User',
-      avatar_url: null,
-      is_active: true,
-    };
+    return ensureDemoUser();
   }
   return await db('users').where({ id: userId }).first();
 }

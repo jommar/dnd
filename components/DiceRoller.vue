@@ -92,6 +92,17 @@
 </template>
 
 <script setup>
+const props = defineProps({
+  sessionId: {
+    type: String,
+    default: '',
+  },
+  characterId: {
+    type: String,
+    default: '',
+  },
+})
+
 const notation = ref('1d20')
 const rolling = ref(false)
 const currentRoll = ref(null)
@@ -121,6 +132,8 @@ async function rollDice() {
       method: 'POST',
       body: {
         notation: notation.value,
+        sessionId: props.sessionId || undefined,
+        characterId: props.characterId || undefined,
         reason: 'Manual roll',
       },
     })

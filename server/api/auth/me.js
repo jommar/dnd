@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import db from '~/lib/db';
+import { ensureDemoUser } from '../../middleware/auth.js';
 
 // GET /api/auth/me - Get current user info
 export default defineEventHandler(async (event) => {
@@ -7,14 +8,10 @@ export default defineEventHandler(async (event) => {
   
   // Handle SKIP_AUTHENTICATION
   if (process.env.SKIP_AUTHENTICATION === 'true') {
+    const user = await ensureDemoUser();
     return {
       success: true,
-      user: {
-        id: 'temp-user-id',
-        email: 'temp@example.com',
-        display_name: 'Temp User (Auth Skipped)',
-        avatar_url: null,
-      },
+      user,
     };
   }
 

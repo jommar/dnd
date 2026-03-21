@@ -1,4 +1,5 @@
 // POST /api/characters - Create new character
+import { randomUUID } from 'node:crypto';
 import db from '~/lib/db.js';
 import { requireAuth } from '../../middleware/auth.js';
 
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
 
     // Set defaults if not provided
     const characterData = {
+      id: randomUUID(),
       user_id: userId,
       name: body.name,
       race: body.race,

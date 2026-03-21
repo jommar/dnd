@@ -34,6 +34,10 @@
             Create Session
           </button>
         </div>
+
+        <div v-if="createError" class="rounded border border-red-700 bg-red-900/40 px-4 py-3 text-red-200">
+          {{ createError }}
+        </div>
       </form>
     </div>
     
@@ -158,10 +162,12 @@
 </template>
 
 <script setup>
+const route = useRoute()
 const showCreateForm = ref(false)
 const loading = ref(true)
 const sessions = ref([])
 const activeFilter = ref('all')
+const createError = ref('')
 
 const filters = [
   { label: 'All Sessions', value: 'all' },
@@ -201,6 +207,9 @@ const filteredSessions = computed(() => {
 
 // Fetch sessions
 onMounted(async () => {
+  if (route.query.create === 'true') {
+    showCreateForm.value = true
+  }
   await loadSessions()
 })
 
@@ -218,45 +227,32 @@ async function loadSessions() {
 
 async function createSession() {
   try {
-    // In a real implementation, this would call an API endpoint
-    // For now, we'll create a mock session
-    const mockSession = {
-      id: 'session_' + Date.now(),
-      name: newSession.value.name,
-      description: newSession.value.description,
-      status: 'pending',
-      maxPlayers: newSession.value.maxPlayers,
-      playerCount: 1,
-      gameMaster: {
-        id: 'current-user',
-        name: 'You',
-        avatar: '',
-      },
-      createdAt: new Date().toISOString(),
-      isPlayer: true,
-      isGameMaster: true,
-    }
-    
-    sessions.value.unshift(mockSession)
+    createError.value = ''
+    const response = await $fetch('/api/sessions', {
+      method: 'POST',
+      body: newSession.value,
+    })
+
+    sessions.value.unshift(response.data)
     showCreateForm.value = false
     resetNewSession()
-    
-    alert('Session created successfully! In the full implementation, this would save to the database.')
   } catch (error) {
     console.error('Error creating session:', error)
-    alert('Failed to create session')
+    createError.value = error.data?.message || 'Failed to create session'
   }
 }
 
 async function joinSession(session) {
   try {
-    // In a real implementation, this would call an API endpoint
+    const response = await $fetch(`/api/sessions/${session.id}/join`, {
+      method: 'POST',
+    })
+
     session.isPlayer = true
-    session.playerCount++
-    alert(`Joined session: ${session.name}`)
+    session.playerCount = response.data.playerCount
   } catch (error) {
     console.error('Error joining session:', error)
-    alert('Failed to join session')
+    alert(error.data?.message || 'Failed to join session')
   }
 }
 
@@ -264,13 +260,15 @@ async function leaveSession(session) {
   if (!confirm(`Leave session "${session.name}"?`)) return
   
   try {
-    // In a real implementation, this would call an API endpoint
+    const response = await $fetch(`/api/sessions/${session.id}/join`, {
+      method: 'DELETE',
+    })
+
     session.isPlayer = false
-    session.playerCount--
-    alert(`Left session: ${session.name}`)
+    session.playerCount = response.data.playerCount
   } catch (error) {
     console.error('Error leaving session:', error)
-    alert('Failed to leave session')
+    alert(error.data?.message || 'Failed to leave session')
   }
 }
 

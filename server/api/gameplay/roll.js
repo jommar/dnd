@@ -1,4 +1,5 @@
 // Dice rolling endpoint
+import { randomUUID } from 'node:crypto';
 import db from '~/lib/db.js';
 import { requireAuth } from '../../middleware/auth.js';
 
@@ -51,6 +52,7 @@ export default defineEventHandler(async (event) => {
     // Store roll in database if session is provided
     if (sessionId) {
       await db('dice_rolls').insert({
+        id: randomUUID(),
         session_id: sessionId,
         user_id: userId,
         character_id: characterId || null,
