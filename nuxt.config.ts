@@ -106,13 +106,14 @@ export default defineNuxtConfig({
   // Compatibility date
   compatibilityDate: '2024-04-03',
 
-  // Vite configuration
+  // Vite dev server host allowlist for local and tunnel access
   vite: {
-    resolve: {
-      alias: {
-        '~': '/mnt/ai/dnd',
-        '@': '/mnt/ai/dnd',
-      },
+    server: {
+      allowedHosts: [
+        'localhost',
+        '127.0.0.1',
+        '.ngrok-free.dev',
+      ],
     },
   },
 

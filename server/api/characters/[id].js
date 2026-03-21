@@ -19,6 +19,43 @@ const updatableFields = [
   'background', 'personality', 'appearance',
 ];
 
+function serializeCharacterData(data) {
+  const serialized = { ...data };
+
+  if (serialized.inventory !== undefined) {
+    serialized.inventory = JSON.stringify(serialized.inventory ?? {});
+  }
+
+  if (serialized.equipment !== undefined) {
+    serialized.equipment = JSON.stringify(serialized.equipment ?? {});
+  }
+
+  if (serialized.spells !== undefined) {
+    serialized.spells = JSON.stringify(serialized.spells ?? []);
+  }
+
+  return serialized;
+}
+
+function normalizeCharacterRecord(character) {
+  if (!character) {
+    return character;
+  }
+
+  for (const field of ['inventory', 'equipment', 'spells']) {
+    const value = character[field];
+    if (typeof value === 'string') {
+      try {
+        character[field] = JSON.parse(value);
+      } catch {
+        character[field] = field === 'spells' ? [] : {};
+      }
+    }
+  }
+
+  return character;
+}
+
 function validateAttributes(data) {
   const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 
@@ -64,7 +101,7 @@ export default defineEventHandler(async (event) => {
 
       return {
         success: true,
-        data: character,
+        data: normalizeCharacterRecord(character),
       };
     }
 
@@ -80,15 +117,24 @@ export default defineEventHandler(async (event) => {
 
       validateAttributes(updateData);
 
-      const updatedCharacter = await db('characters')
+      const updatedCount = await db('characters')
         .where({ id: characterId, user_id: userId })
         .update({
-          ...updateData,
+          ...serializeCharacterData(updateData),
           updated_at: db.fn.now(),
-        })
-        .returning('*');
+        });
 
-      const character = Array.isArray(updatedCharacter) ? updatedCharacter[0] : updatedCharacter;
+      if (updatedCount === 0) {
+        throw createError({
+          statusCode: 404,
+          message: 'Character not found',
+        });
+      }
+
+      const character = await db('characters')
+        .select(...characterFields)
+        .where({ id: characterId, user_id: userId })
+        .first();
 
       if (!character) {
         throw createError({
@@ -100,7 +146,7 @@ export default defineEventHandler(async (event) => {
       return {
         success: true,
         message: 'Character updated successfully',
-        data: character,
+        data: normalizeCharacterRecord(character),
       };
     }
 

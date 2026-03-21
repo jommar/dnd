@@ -3,6 +3,34 @@ import { randomUUID } from 'node:crypto';
 import db from '~/lib/db.js';
 import { requireAuth } from '../../middleware/auth.js';
 
+function serializeCharacterData(data) {
+  return {
+    ...data,
+    inventory: JSON.stringify(data.inventory ?? {}),
+    equipment: JSON.stringify(data.equipment ?? {}),
+    spells: JSON.stringify(data.spells ?? []),
+  };
+}
+
+function normalizeCharacterRecord(character) {
+  if (!character) {
+    return character;
+  }
+
+  for (const field of ['inventory', 'equipment', 'spells']) {
+    const value = character[field];
+    if (typeof value === 'string') {
+      try {
+        character[field] = JSON.parse(value);
+      } catch {
+        character[field] = field === 'spells' ? [] : {};
+      }
+    }
+  }
+
+  return character;
+}
+
 export default defineEventHandler(async (event) => {
   try {
     const auth = await requireAuth(event);
@@ -61,14 +89,16 @@ export default defineEventHandler(async (event) => {
       appearance: body.appearance || '',
     };
 
-    const [newCharacter] = await db('characters')
-      .insert(characterData)
-      .returning('*');
+    await db('characters').insert(serializeCharacterData(characterData));
+
+    const newCharacter = await db('characters')
+      .where({ id: characterData.id, user_id: userId })
+      .first();
 
     return {
       success: true,
       message: 'Character created successfully',
-      data: newCharacter,
+      data: normalizeCharacterRecord(newCharacter),
     };
   } catch (error) {
     if (error.statusCode) throw error;
