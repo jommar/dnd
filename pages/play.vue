@@ -30,7 +30,7 @@
               </div>
             </div>
             <div class="flex h-[calc(100%-4.5rem)] flex-col">
-              <div class="chat-messages chat-messages-modal mb-4 flex-1 space-y-3 overflow-y-auto rounded-xl bg-gray-950/70 p-4">
+              <div ref="modalChatContainer" class="chat-messages chat-messages-modal mb-4 flex-1 space-y-3 overflow-y-auto rounded-xl bg-gray-950/70 p-4">
                 <div
                   v-for="message in chatMessages"
                   :key="`modal-${message.id}`"
@@ -294,7 +294,7 @@
           <div v-else-if="!session.isGameMaster" class="mb-4 rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100">
             Player messages stay in chat until the session GM decides to trigger the AI response.
           </div>
-          <div class="chat-messages mb-4 space-y-3 min-h-[28rem] max-h-[40rem] overflow-y-auto rounded-xl bg-gray-900/80 p-4">
+          <div ref="inlineChatContainer" class="chat-messages mb-4 space-y-3 min-h-[28rem] max-h-[40rem] overflow-y-auto rounded-xl bg-gray-900/80 p-4">
             <div
               v-for="message in chatMessages"
               :key="message.id"
@@ -497,6 +497,8 @@ const chatInput = ref('')
 const selectedCharacterId = ref('')
 const characters = ref([])
 const selectedCharacter = ref(null)
+const inlineChatContainer = ref(null)
+const modalChatContainer = ref(null)
 const characterEditMode = ref(false)
 const savingCharacter = ref(false)
 const characterForm = ref(createDefaultCharacterForm())
@@ -504,8 +506,6 @@ const messageRefreshHandle = ref(null)
 const messagesLoading = ref(false)
 const sendingMessage = ref(false)
 const aiStreaming = ref(false)
-const streamingAiMessageId = ref('')
-const pendingAiStatusMessageId = ref('')
 const deletingMessageId = ref('')
 const joiningSession = ref(false)
 const sessionAccessChecked = ref(false)
@@ -534,6 +534,7 @@ const hasPendingPlayerMessages = computed(() => {
 
   return false
 })
+const hasStreamingAiMessage = computed(() => chatMessages.value.some(message => message.metadata?.streaming))
 const showJoinWarning = computed(() => (
   Boolean(sessionId.value) &&
   sessionAccessChecked.value &&
@@ -667,8 +668,8 @@ function startMessageRefresh() {
 
   if (sessionId.value && canParticipateInSession.value) {
     messageRefreshHandle.value = window.setInterval(() => {
-      loadMessages(false)
-    }, 3000)
+      loadMessages(false, { autoScroll: aiStreaming.value || hasStreamingAiMessage.value })
+    }, aiStreaming.value || hasStreamingAiMessage.value ? 500 : 3000)
   }
 }
 
@@ -706,6 +707,14 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   stopMessageRefresh()
+})
+
+watch([aiStreaming, hasStreamingAiMessage, canParticipateInSession, sessionId], () => {
+  if (sessionId.value && canParticipateInSession.value) {
+    startMessageRefresh()
+  } else {
+    stopMessageRefresh()
+  }
 })
 
 async function loadCharacters() {
@@ -906,18 +915,6 @@ async function deleteMessage(message) {
   }
 }
 
-async function removeMessageById(messageId) {
-  if (!messageId) return
-
-  await $fetch(`/api/sessions/${sessionId.value}/messages`, {
-    method: 'DELETE',
-    body: {
-      messageId,
-    },
-  })
-  chatMessages.value = chatMessages.value.filter(existingMessage => existingMessage.id !== messageId)
-}
-
 function getPlayerSenderName() {
   return selectedCharacter.value?.name?.trim() || 'You'
 }
@@ -973,40 +970,13 @@ function getMessageTextClass(message) {
 
 function scrollChatToBottom() {
   setTimeout(() => {
-    const containers = document.querySelectorAll('.chat-messages')
+    const containers = [inlineChatContainer.value, modalChatContainer.value].filter(Boolean)
     containers.forEach((container) => {
-      container.scrollTop = container.scrollHeight
+      if (container.offsetParent !== null || container === modalChatContainer.value || container === inlineChatContainer.value) {
+        container.scrollTop = container.scrollHeight
+      }
     })
   }, 100)
-}
-
-function addTemporaryAiMessage() {
-  const temporaryId = `ai-stream-${Date.now()}`
-  streamingAiMessageId.value = temporaryId
-  chatMessages.value.push({
-    id: temporaryId,
-    sender: 'AI Game Master',
-    senderType: 'gm',
-    messageType: 'gm_narrative',
-    text: '...',
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  })
-  scrollChatToBottom()
-  return temporaryId
-}
-
-function appendToTemporaryAiMessage(messageId, chunk) {
-  const targetMessage = chatMessages.value.find(message => message.id === messageId)
-  if (!targetMessage) return
-  targetMessage.text = targetMessage.text === '...' ? chunk : `${targetMessage.text}${chunk}`
-  scrollChatToBottom()
-}
-
-function removeTemporaryAiMessage(messageId) {
-  chatMessages.value = chatMessages.value.filter(message => message.id !== messageId)
-  if (streamingAiMessageId.value === messageId) {
-    streamingAiMessageId.value = ''
-  }
 }
 
 function parseSseChunk(rawEvent) {
@@ -1086,6 +1056,7 @@ async function postMessage(payload) {
 
 async function streamAiResponse(playerPrompt) {
   aiStreaming.value = true
+  startMessageRefresh()
   const response = await fetch('/api/ai/generate', {
     method: 'POST',
     headers: {
@@ -1107,15 +1078,9 @@ async function streamAiResponse(playerPrompt) {
     throw new Error('Streaming response is not available in this browser.')
   }
 
-  stopMessageRefresh()
-
-  const temporaryMessageId = addTemporaryAiMessage()
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
-  let finalResponse = ''
-  let usage = null
-  let model = null
 
   try {
     while (true) {
@@ -1136,18 +1101,12 @@ async function streamAiResponse(playerPrompt) {
         if (!parsed.data) continue
 
         if (parsed.event === 'token') {
-          const content = typeof parsed.data === 'string' ? parsed.data : (parsed.data.content || '')
-          finalResponse += content
-          appendToTemporaryAiMessage(temporaryMessageId, content)
+          await loadMessages(false, { autoScroll: true })
           continue
         }
 
         if (parsed.event === 'done') {
-          if (typeof parsed.data === 'object') {
-            finalResponse = parsed.data.response || finalResponse
-            usage = parsed.data.usage || usage
-            model = parsed.data.model || model
-          }
+          await loadMessages(false, { autoScroll: true })
           continue
         }
 
@@ -1162,49 +1121,8 @@ async function streamAiResponse(playerPrompt) {
     }
 
     buffer += decoder.decode()
-    if (buffer.trim()) {
-      const parsed = parseSseChunk(buffer)
-      if (parsed.data?.response) {
-        finalResponse = parsed.data.response || finalResponse
-        usage = parsed.data.usage || usage
-        model = parsed.data.model || model
-      }
-    }
-
-    if (!finalResponse.trim()) {
-      throw new Error('AI Game Master returned an empty response.')
-    }
-
-    removeTemporaryAiMessage(temporaryMessageId)
-    if (pendingAiStatusMessageId.value) {
-      await removeMessageById(pendingAiStatusMessageId.value)
-      pendingAiStatusMessageId.value = ''
-    }
-    await postMessage({
-      content: finalResponse,
-      messageType: 'gm_narrative',
-      senderType: 'gm',
-      aiGenerated: true,
-      metadata: {
-        prompt: playerPrompt,
-        isMock: false,
-        model,
-        usage,
-        streamed: true,
-      },
-    })
-    scrollChatToBottom()
+    await loadMessages(false, { autoScroll: true })
   } catch (error) {
-    removeTemporaryAiMessage(temporaryMessageId)
-    if (pendingAiStatusMessageId.value) {
-      try {
-        await removeMessageById(pendingAiStatusMessageId.value)
-      } catch (cleanupError) {
-        console.error('Failed to remove pending AI status message:', cleanupError)
-      } finally {
-        pendingAiStatusMessageId.value = ''
-      }
-    }
     throw error
   } finally {
     try {
@@ -1249,16 +1167,6 @@ async function requestAiResponse(playerPrompt, { postPlayerPrompt = false } = {}
     })
     chatInput.value = ''
   }
-
-  const pendingMessage = await postMessage({
-    content: 'AI Game Master is preparing a response...',
-    messageType: 'system',
-    senderType: 'system',
-    metadata: {
-      aiPending: true,
-    },
-  })
-  pendingAiStatusMessageId.value = pendingMessage.id
 
   await streamAiResponse(normalizedPrompt)
 }

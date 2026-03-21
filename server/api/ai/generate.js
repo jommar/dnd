@@ -1,10 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import db from '~/lib/db.js';
 import { createEventStream } from 'h3';
 import { requireAuth } from '../../middleware/auth.js';
 
 const encoder = new TextEncoder();
 const AVAILABLE_DICE_OPTIONS = ['1d20', '2d6', '3d6', '4d6', '1d100', '1d12'];
-const DICE_NOTATION_GUIDANCE = 'The roller accepts standard NdS+M notation such as 1d20, 2d6+3, 4d8-2, and supports 1-100 dice with 2-1000 sides.';
 
 function parseJsonField(value) {
   if (!value) {
@@ -309,7 +309,55 @@ function splitSseBuffer(buffer) {
   };
 }
 
-function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt, sessionId }) {
+async function createStreamingAiMessage({ sessionId, prompt }) {
+  const messageId = randomUUID();
+  await db('game_messages').insert({
+    id: messageId,
+    session_id: sessionId,
+    sender_type: 'gm',
+    sender_id: null,
+    character_id: null,
+    content: '...',
+    message_type: 'gm_narrative',
+    metadata: JSON.stringify({
+      prompt,
+      streamed: true,
+      streaming: true,
+    }),
+  });
+  return messageId;
+}
+
+async function updateStreamingAiMessage(messageId, { content, prompt, model, usage, streaming }) {
+  if (!messageId) {
+    return;
+  }
+
+  await db('game_messages')
+    .where({ id: messageId })
+    .update({
+      content,
+      metadata: JSON.stringify({
+        prompt,
+        streamed: true,
+        streaming,
+        model,
+        usage,
+      }),
+    });
+}
+
+async function deleteStreamingAiMessage(messageId) {
+  if (!messageId) {
+    return;
+  }
+
+  await db('game_messages')
+    .where({ id: messageId })
+    .del();
+}
+
+function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt, sessionId, streamingMessageId }) {
   if (!providerResponse.body) {
     throw createError({
       statusCode: 502,
@@ -381,6 +429,13 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
           const content = extractChunkText(chunk, accumulatedText);
           if (content) {
             accumulatedText += content;
+            await updateStreamingAiMessage(streamingMessageId, {
+              content: accumulatedText,
+              prompt,
+              model: responseModel,
+              usage,
+              streaming: true,
+            });
             await eventStream.push({
               event: 'token',
               data: content,
@@ -402,6 +457,13 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
             const content = extractChunkText(chunk, accumulatedText);
             if (content) {
               accumulatedText += content;
+              await updateStreamingAiMessage(streamingMessageId, {
+                content: accumulatedText,
+                prompt,
+                model: responseModel,
+                usage,
+                streaming: true,
+              });
               await eventStream.push({
                 event: 'token',
                 data: content,
@@ -412,6 +474,14 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
           }
         }
       }
+
+      await updateStreamingAiMessage(streamingMessageId, {
+        content: accumulatedText || '...',
+        prompt,
+        model: responseModel,
+        usage,
+        streaming: false,
+      });
 
       await eventStream.push({
         event: 'done',
@@ -426,6 +496,7 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
     } catch (error) {
       streamErrored = true;
       console.error('AI streaming proxy error:', error);
+      await deleteStreamingAiMessage(streamingMessageId).catch(() => {});
       await eventStream.push({
         event: 'error',
         data: error?.message || 'Failed to stream AI response',
@@ -473,8 +544,8 @@ function buildChatMessages({ prompt, context, sessionContext }) {
         'Use short roll calls such as "Roll 1d20 + Dexterity", "Make a Strength check", or "Roll initiative".',
         'Do not invent, simulate, or assume the roll result unless the transcript already contains it.',
         'After asking for a roll, stop at the setup and wait for the player response instead of narrating the final success or failure.',
-        `Available quick-roll options: ${AVAILABLE_DICE_OPTIONS.join(', ')}.`,
-        DICE_NOTATION_GUIDANCE,
+        `Only ask for these visible quick-roll options unless the app explicitly adds more: ${AVAILABLE_DICE_OPTIONS.join(', ')}.`,
+        'Do not ask for dice that are not visibly available in the current roller buttons.',
       ].join('\n'),
     },
     {
@@ -578,6 +649,12 @@ export default defineEventHandler(async (event) => {
     const normalizedPrompt = prompt.trim();
 
     if (stream) {
+      const streamingMessageId = sessionId
+        ? await createStreamingAiMessage({
+          sessionId,
+          prompt: normalizedPrompt,
+        })
+        : null;
       const providerResponse = await createProviderResponse({
         runtimeConfig,
         messages,
@@ -586,6 +663,7 @@ export default defineEventHandler(async (event) => {
 
       if (!providerResponse.ok) {
         const payload = await providerResponse.json().catch(() => null);
+        await deleteStreamingAiMessage(streamingMessageId).catch(() => {});
         const providerMessage =
           payload?.error?.message ||
           payload?.message ||
@@ -611,6 +689,7 @@ export default defineEventHandler(async (event) => {
         runtimeConfig,
         prompt: normalizedPrompt,
         sessionId,
+        streamingMessageId,
       });
     }
 
