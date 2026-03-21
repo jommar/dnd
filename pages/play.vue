@@ -1615,7 +1615,8 @@ async function streamAiResponse(playerPrompt) {
           if (streamingMsgIndex !== -1) {
             // Append the token data to the streaming message
             const currentText = chatMessages.value[streamingMsgIndex].text || ''
-            chatMessages.value[streamingMsgIndex].text = currentText + parsed.data
+            // chatMessages.value[streamingMsgIndex].text = currentText + parsed.data + ' '
+            chatMessages.value[streamingMsgIndex].text = `${currentText} ${parsed.data}`
             scrollChatToBottom()
           }
           // Also load messages from server to get the server-side streaming message
