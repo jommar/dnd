@@ -175,6 +175,7 @@ const loading = ref(true)
 const sessions = ref([])
 const activeFilter = ref('all')
 const createError = ref('')
+const sessionRefreshHandle = ref(null)
 
 const filters = [
   { label: 'All Sessions', value: 'all' },
@@ -218,17 +219,31 @@ onMounted(async () => {
     showCreateForm.value = true
   }
   await loadSessions()
+
+  sessionRefreshHandle.value = window.setInterval(() => {
+    loadSessions(false)
+  }, 5000)
 })
 
-async function loadSessions() {
+onBeforeUnmount(() => {
+  if (sessionRefreshHandle.value) {
+    window.clearInterval(sessionRefreshHandle.value)
+  }
+})
+
+async function loadSessions(showLoading = true) {
   try {
-    loading.value = true
+    if (showLoading) {
+      loading.value = true
+    }
     const data = await $fetch('/api/sessions')
     sessions.value = data.data || []
   } catch (error) {
     console.error('Error loading sessions:', error)
   } finally {
-    loading.value = false
+    if (showLoading) {
+      loading.value = false
+    }
   }
 }
 
