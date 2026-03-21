@@ -64,12 +64,63 @@
     </div>
     
     <div class="grid lg:grid-cols-3 gap-6">
-      <!-- Main game area -->
-      <div class="lg:col-span-2">
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Chat area -->
+        <div v-if="showChat" class="bg-gray-800 rounded-xl p-6">
+          <h3 class="text-xl font-bold text-white mb-4">Game Chat</h3>
+          <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+            Join the session before sending or viewing session chat.
+          </div>
+          <div class="chat-messages mb-4 space-y-3 min-h-[28rem] max-h-[40rem] overflow-y-auto rounded-xl bg-gray-900/80 p-4">
+            <div
+              v-for="message in chatMessages"
+              :key="message.id"
+              :class="[
+                'flex',
+                getMessageAlignment(message)
+              ]"
+            >
+              <div
+                :class="[
+                  'max-w-[85%] rounded-2xl px-4 py-3 shadow-sm',
+                  getMessageBubbleClass(message)
+                ]"
+              >
+                <div class="mb-1 flex items-center gap-2">
+                  <span class="text-sm font-bold" :class="getMessageSenderClass(message)">{{ message.sender }}</span>
+                  <span class="text-xs text-gray-400">{{ message.time }}</span>
+                </div>
+                <p class="whitespace-pre-wrap text-sm leading-6" :class="getMessageTextClass(message)">{{ message.text }}</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex space-x-2">
+            <input 
+              v-model="chatInput" 
+              type="text" 
+              placeholder="Describe what your character says or does..."
+              class="flex-1 rounded-xl border border-gray-600 bg-gray-700 p-3"
+              :disabled="!canParticipateInSession || isChatBusy"
+              @keyup.enter="sendChatMessage"
+            />
+            <button 
+              @click="sendChatMessage" 
+              :disabled="!canParticipateInSession || isChatBusy"
+              :class="[
+                'rounded-xl px-5 py-3 font-medium transition',
+                canParticipateInSession && !isChatBusy ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-900/40 text-gray-400 cursor-not-allowed'
+              ]"
+            >
+              {{ isChatBusy ? 'Sending...' : 'Send' }}
+            </button>
+          </div>
+        </div>
+
         <!-- Game map/description area -->
-        <div class="bg-gray-800 rounded-xl p-6 mb-6">
+        <div class="bg-gray-800 rounded-xl p-6">
           <h3 class="text-xl font-bold text-white mb-4">Game Scene</h3>
-          <div class="bg-gray-900 rounded-lg p-6 min-h-[300px] flex items-center justify-center">
+          <div class="bg-gray-900 rounded-lg p-6 min-h-[240px] flex items-center justify-center">
             <div class="text-center">
               <div class="text-6xl mb-4">🏰</div>
               <p class="text-gray-300 mb-4">You stand before the ancient gates of Castle Ravenloft. The moon casts eerie shadows across the courtyard.</p>
@@ -77,18 +128,8 @@
             </div>
           </div>
         </div>
-        
-        <!-- Dice roller -->
-        <div :class="['bg-gray-800 rounded-xl p-6', !canParticipateInSession ? 'opacity-60' : '']">
-          <h3 class="text-xl font-bold text-white mb-4">Dice Roller</h3>
-          <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
-            Join the session before rolling dice for this game.
-          </div>
-          <DiceRoller v-else :session-id="sessionId" :character-id="selectedCharacterId" />
-        </div>
       </div>
       
-      <!-- Sidebar -->
       <div class="space-y-6">
         <!-- Character info -->
         <div v-if="showCharacters" class="bg-gray-800 rounded-xl p-6">
@@ -128,45 +169,16 @@
             </NuxtLink>
           </div>
         </div>
-        
-        <!-- Chat area -->
-        <div v-if="showChat" class="bg-gray-800 rounded-xl p-6">
-          <h3 class="text-xl font-bold text-white mb-4">Game Chat</h3>
+
+        <!-- Dice roller -->
+        <div :class="['bg-gray-800 rounded-xl p-6', !canParticipateInSession ? 'opacity-60' : '']">
+          <h3 class="text-xl font-bold text-white mb-4">Dice Roller</h3>
           <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
-            Join the session before sending or viewing session chat.
+            Join the session before rolling dice for this game.
           </div>
-          <div class="chat-messages mb-4 space-y-3 max-h-64 overflow-y-auto">
-            <div v-for="message in chatMessages" :key="message.id" class="bg-gray-700 p-3 rounded">
-              <div class="flex items-center space-x-2 mb-1">
-                <span class="font-bold text-white">{{ message.sender }}</span>
-                <span class="text-xs text-gray-400">{{ message.time }}</span>
-              </div>
-              <p class="text-gray-300">{{ message.text }}</p>
-            </div>
-          </div>
-          
-          <div class="flex space-x-2">
-            <input 
-              v-model="chatInput" 
-              type="text" 
-              placeholder="Type a message..." 
-              class="flex-1 p-2 bg-gray-700 border border-gray-600 rounded"
-              :disabled="!canParticipateInSession"
-              @keyup.enter="sendChatMessage"
-            />
-            <button 
-              @click="sendChatMessage" 
-              :disabled="!canParticipateInSession"
-              :class="[
-                'px-4 py-2 rounded transition',
-                canParticipateInSession ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-900/40 text-gray-400 cursor-not-allowed'
-              ]"
-            >
-              Send
-            </button>
-          </div>
+          <DiceRoller v-else :session-id="sessionId" :character-id="selectedCharacterId" />
         </div>
-        
+
         <!-- Action buttons -->
         <div class="bg-gray-800 rounded-xl p-6">
           <h3 class="text-xl font-bold text-white mb-4">Actions</h3>
@@ -200,10 +212,10 @@
             </button>
             <button
               @click="askAI"
-              :disabled="!aiConfigured || !canParticipateInSession"
+              :disabled="!aiConfigured || !canParticipateInSession || isChatBusy"
               :class="[
                 'p-3 rounded transition col-span-2',
-                aiConfigured && canParticipateInSession ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
+                aiConfigured && canParticipateInSession && !isChatBusy ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
               ]"
             >
               <div class="text-center">
@@ -232,6 +244,8 @@ const selectedCharacter = ref(null)
 const messageRefreshHandle = ref(null)
 const messagesLoading = ref(false)
 const sendingMessage = ref(false)
+const aiStreaming = ref(false)
+const streamingAiMessageId = ref('')
 const joiningSession = ref(false)
 const sessionAccessChecked = ref(false)
 const sessionLoadFailed = ref(false)
@@ -242,6 +256,7 @@ const sessionId = computed(() => {
 })
 const aiConfigured = computed(() => Boolean(runtimeConfig.public.aiConfigured))
 const canParticipateInSession = computed(() => Boolean(session.value.isPlayer || session.value.isGameMaster))
+const isChatBusy = computed(() => Boolean(sendingMessage.value || aiStreaming.value))
 const showJoinWarning = computed(() => (
   Boolean(sessionId.value) &&
   sessionAccessChecked.value &&
@@ -263,6 +278,38 @@ const session = ref({
 
 const chatMessages = ref([])
 const JOINED_SESSIONS_KEY = 'dnd_joined_sessions'
+const PLAYER_MESSAGE_STYLES = [
+  {
+    bubble: 'bg-sky-600/90 border border-sky-400/40',
+    sender: 'text-sky-100',
+    text: 'text-sky-50',
+  },
+  {
+    bubble: 'bg-rose-600/90 border border-rose-400/40',
+    sender: 'text-rose-100',
+    text: 'text-rose-50',
+  },
+  {
+    bubble: 'bg-amber-600/90 border border-amber-400/40',
+    sender: 'text-amber-100',
+    text: 'text-amber-50',
+  },
+  {
+    bubble: 'bg-violet-600/90 border border-violet-400/40',
+    sender: 'text-violet-100',
+    text: 'text-violet-50',
+  },
+  {
+    bubble: 'bg-cyan-600/90 border border-cyan-400/40',
+    sender: 'text-cyan-100',
+    text: 'text-cyan-50',
+  },
+  {
+    bubble: 'bg-fuchsia-600/90 border border-fuchsia-400/40',
+    sender: 'text-fuchsia-100',
+    text: 'text-fuchsia-50',
+  },
+]
 
 function getStoredJoinedSessions() {
   try {
@@ -304,6 +351,13 @@ function startMessageRefresh() {
   }
 }
 
+function stopMessageRefresh() {
+  if (messageRefreshHandle.value) {
+    window.clearInterval(messageRefreshHandle.value)
+    messageRefreshHandle.value = null
+  }
+}
+
 // Fetch characters on mount
 onMounted(async () => {
   await Promise.all([
@@ -330,9 +384,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  if (messageRefreshHandle.value) {
-    window.clearInterval(messageRefreshHandle.value)
-  }
+  stopMessageRefresh()
 })
 
 async function loadCharacters() {
@@ -461,6 +513,55 @@ function getPlayerSenderName() {
   return selectedCharacter.value?.name?.trim() || 'You'
 }
 
+function getPlayerMessageStyle(message) {
+  const senderName = message.sender || 'Player'
+  let hash = 0
+
+  for (let index = 0; index < senderName.length; index += 1) {
+    hash = ((hash << 5) - hash) + senderName.charCodeAt(index)
+    hash |= 0
+  }
+
+  return PLAYER_MESSAGE_STYLES[Math.abs(hash) % PLAYER_MESSAGE_STYLES.length]
+}
+
+function isAiMessage(message) {
+  return message.senderType === 'gm' || message.messageType === 'gm_narrative' || message.sender === 'AI Game Master'
+}
+
+function isHumanMessage(message) {
+  return message.senderType === 'player'
+}
+
+function getMessageAlignment(message) {
+  if (isHumanMessage(message)) return 'justify-end'
+  return 'justify-start'
+}
+
+function getMessageBubbleClass(message) {
+  if (isHumanMessage(message)) {
+    return getPlayerMessageStyle(message).bubble
+  }
+
+  if (isAiMessage(message)) {
+    return 'bg-emerald-900/70 border border-emerald-500/30'
+  }
+
+  return 'bg-gray-700 border border-gray-600'
+}
+
+function getMessageSenderClass(message) {
+  if (isHumanMessage(message)) return getPlayerMessageStyle(message).sender
+  if (isAiMessage(message)) return 'text-emerald-200'
+  return 'text-white'
+}
+
+function getMessageTextClass(message) {
+  if (isHumanMessage(message)) return getPlayerMessageStyle(message).text
+  if (isAiMessage(message)) return 'text-emerald-50'
+  return 'text-gray-200'
+}
+
 function scrollChatToBottom() {
   setTimeout(() => {
     const container = document.querySelector('.chat-messages')
@@ -468,6 +569,91 @@ function scrollChatToBottom() {
       container.scrollTop = container.scrollHeight
     }
   }, 100)
+}
+
+function addTemporaryAiMessage() {
+  const temporaryId = `ai-stream-${Date.now()}`
+  streamingAiMessageId.value = temporaryId
+  chatMessages.value.push({
+    id: temporaryId,
+    sender: 'AI Game Master',
+    senderType: 'gm',
+    messageType: 'gm_narrative',
+    text: '...',
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  })
+  scrollChatToBottom()
+  return temporaryId
+}
+
+function appendToTemporaryAiMessage(messageId, chunk) {
+  const targetMessage = chatMessages.value.find(message => message.id === messageId)
+  if (!targetMessage) return
+  targetMessage.text = targetMessage.text === '...' ? chunk : `${targetMessage.text}${chunk}`
+  scrollChatToBottom()
+}
+
+function removeTemporaryAiMessage(messageId) {
+  chatMessages.value = chatMessages.value.filter(message => message.id !== messageId)
+  if (streamingAiMessageId.value === messageId) {
+    streamingAiMessageId.value = ''
+  }
+}
+
+function parseSseChunk(rawEvent) {
+  const lines = rawEvent.split(/\r?\n/)
+  let event = 'message'
+  const dataLines = []
+
+  for (const line of lines) {
+    if (!line || line.startsWith(':')) continue
+
+    if (line.startsWith('event:')) {
+      event = line.slice(6).trim()
+      continue
+    }
+
+    if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trimStart())
+    }
+  }
+
+  const data = dataLines.join('\n')
+  let parsedData = data
+
+  if (data) {
+    try {
+      parsedData = JSON.parse(data)
+    } catch {
+      parsedData = data
+    }
+  }
+
+  return {
+    event,
+    data: parsedData || null,
+  }
+}
+
+function splitSseBuffer(buffer) {
+  const events = []
+  let remaining = buffer
+
+  while (true) {
+    const match = remaining.match(/\r?\n\r?\n/)
+
+    if (!match || match.index == null) {
+      break
+    }
+
+    events.push(remaining.slice(0, match.index))
+    remaining = remaining.slice(match.index + match[0].length)
+  }
+
+  return {
+    events,
+    remaining,
+  }
 }
 
 async function postMessage(payload) {
@@ -487,6 +673,125 @@ async function postMessage(payload) {
   scrollChatToBottom()
 
   return message
+}
+
+async function streamAiResponse(playerPrompt) {
+  aiStreaming.value = true
+  const response = await fetch('/api/ai/generate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt: playerPrompt,
+      sessionId: sessionId.value || undefined,
+      stream: true,
+    }),
+  })
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null)
+    throw new Error(payload?.message || payload?.statusMessage || 'AI Game Master is currently unavailable.')
+  }
+
+  if (!response.body) {
+    throw new Error('Streaming response is not available in this browser.')
+  }
+
+  stopMessageRefresh()
+
+  const temporaryMessageId = addTemporaryAiMessage()
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finalResponse = ''
+  let usage = null
+  let model = null
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+
+      if (done) {
+        break
+      }
+
+      buffer += decoder.decode(value, { stream: true })
+      const parsedBuffer = splitSseBuffer(buffer)
+      const rawEvents = parsedBuffer.events
+      buffer = parsedBuffer.remaining
+
+      for (const rawEvent of rawEvents) {
+        const parsed = parseSseChunk(rawEvent)
+
+        if (!parsed.data) continue
+
+        if (parsed.event === 'token') {
+          const content = typeof parsed.data === 'string' ? parsed.data : (parsed.data.content || '')
+          finalResponse += content
+          appendToTemporaryAiMessage(temporaryMessageId, content)
+          continue
+        }
+
+        if (parsed.event === 'done') {
+          if (typeof parsed.data === 'object') {
+            finalResponse = parsed.data.response || finalResponse
+            usage = parsed.data.usage || usage
+            model = parsed.data.model || model
+          }
+          continue
+        }
+
+        if (parsed.event === 'error') {
+          throw new Error(
+            typeof parsed.data === 'string'
+              ? parsed.data
+              : (parsed.data.message || 'AI Game Master is currently unavailable.')
+          )
+        }
+      }
+    }
+
+    buffer += decoder.decode()
+    if (buffer.trim()) {
+      const parsed = parseSseChunk(buffer)
+      if (parsed.data?.response) {
+        finalResponse = parsed.data.response || finalResponse
+        usage = parsed.data.usage || usage
+        model = parsed.data.model || model
+      }
+    }
+
+    if (!finalResponse.trim()) {
+      throw new Error('AI Game Master returned an empty response.')
+    }
+
+    removeTemporaryAiMessage(temporaryMessageId)
+    await postMessage({
+      content: finalResponse,
+      messageType: 'gm_narrative',
+      senderType: 'gm',
+      aiGenerated: true,
+      metadata: {
+        prompt: playerPrompt,
+        isMock: false,
+        model,
+        usage,
+        streamed: true,
+      },
+    })
+  } catch (error) {
+    removeTemporaryAiMessage(temporaryMessageId)
+    throw error
+  } finally {
+    try {
+      await reader.cancel()
+    } catch {
+      // Reader may already be closed.
+    }
+    aiStreaming.value = false
+    startMessageRefresh()
+  }
 }
 
 async function requestAiResponse(playerPrompt, { postPlayerPrompt = false } = {}) {
@@ -512,24 +817,7 @@ async function requestAiResponse(playerPrompt, { postPlayerPrompt = false } = {}
     chatInput.value = ''
   }
 
-  const response = await $fetch('/api/ai/generate', {
-    method: 'POST',
-    body: {
-      prompt: normalizedPrompt,
-      sessionId: sessionId.value || 'demo',
-    },
-  })
-
-  await postMessage({
-    content: response.data.response,
-    messageType: 'gm_narrative',
-    senderType: 'gm',
-    aiGenerated: true,
-    metadata: {
-      prompt: normalizedPrompt,
-      isMock: response.data.isMock,
-    },
-  })
+  await streamAiResponse(normalizedPrompt)
 }
 
 async function sendChatMessage() {
@@ -538,7 +826,7 @@ async function sendChatMessage() {
     return
   }
 
-  if (!chatInput.value.trim() || sendingMessage.value) return
+  if (!chatInput.value.trim() || isChatBusy.value) return
 
   try {
     sendingMessage.value = true
@@ -593,12 +881,15 @@ async function performAction(action) {
 
 async function askAI() {
   try {
+    sendingMessage.value = true
     await requestAiResponse(chatInput.value, {
       postPlayerPrompt: Boolean(chatInput.value.trim()),
     })
   } catch (error) {
     console.error('AI request failed:', error)
     alert(error.data?.message || 'AI Game Master is currently unavailable.')
+  } finally {
+    sendingMessage.value = false
   }
 }
 
