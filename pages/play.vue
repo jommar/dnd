@@ -891,8 +891,11 @@ async function loadMessages(showLoading = true, { autoScroll = false } = {}) {
     const response = await $fetch(`/api/sessions/${sessionId.value}/messages`)
     const newMessages = response.data || []
     
-    // Don't filter streaming messages - show them during streaming
-    const filteredNewMessages = newMessages
+    // During AI streaming, filter out server streaming messages
+    // We only want to show the client-side streaming message for real-time updates
+    const filteredNewMessages = aiStreaming.value 
+      ? newMessages.filter(msg => !(isAiMessage(msg) && isStreamingAiMessage(msg)))
+      : newMessages
     
     // Merge new messages with existing messages to avoid duplicates
     // Create a map of existing messages by ID for quick lookup
