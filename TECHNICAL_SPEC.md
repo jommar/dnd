@@ -112,7 +112,8 @@ CREATE TABLE game_messages (
   content TEXT NOT NULL,
   message_type ENUM('chat', 'action', 'dice_roll', 'system', 'gm_narrative') DEFAULT 'chat',
   metadata JSON DEFAULT (JSON_OBJECT()), -- dice results, action details, etc.
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  sequence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+  created_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6),
   
   FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE,
   FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL,
