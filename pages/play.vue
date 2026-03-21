@@ -1,6 +1,110 @@
 <template>
   <div class="max-w-6xl mx-auto">
     <div
+      v-if="chatModalOpen"
+      class="fixed inset-x-0 bottom-0 top-20 z-40 flex items-center justify-center bg-gray-950/80 px-3 py-4"
+    >
+      <div class="flex h-full w-full max-w-6xl flex-col rounded-2xl border border-gray-700 bg-gray-900 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-gray-800 px-5 py-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Game Chat</h2>
+            <p class="mt-1 text-sm text-gray-400">Expanded conversation view for tabletop and tablet play.</p>
+          </div>
+          <button
+            @click="chatModalOpen = false"
+            class="rounded bg-gray-800 px-3 py-2 text-sm text-gray-300 transition hover:bg-gray-700"
+            title="Minimize chat"
+            aria-label="Minimize chat"
+          >
+            ⤡
+          </button>
+        </div>
+        <div class="flex-1 overflow-hidden p-5">
+          <div class="h-full">
+            <div class="mb-4 flex items-center justify-between">
+              <div v-if="!canParticipateInSession" class="rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+                Join the session before sending or viewing session chat.
+              </div>
+              <div v-else-if="!session.isGameMaster" class="rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100">
+                Player messages stay in chat until the session GM decides to trigger the AI response.
+              </div>
+            </div>
+            <div class="flex h-[calc(100%-4.5rem)] flex-col">
+              <div class="chat-messages chat-messages-modal mb-4 flex-1 space-y-3 overflow-y-auto rounded-xl bg-gray-950/70 p-4">
+                <div
+                  v-for="message in chatMessages"
+                  :key="`modal-${message.id}`"
+                  :class="[
+                    'flex',
+                    getMessageAlignment(message)
+                  ]"
+                >
+                  <div
+                    :class="[
+                      'max-w-[85%] rounded-2xl px-4 py-3 shadow-sm',
+                      getMessageBubbleClass(message)
+                    ]"
+                  >
+                    <div class="mb-1 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold" :class="getMessageSenderClass(message)">{{ message.sender }}</span>
+                        <span class="text-xs text-gray-400">{{ message.time }}</span>
+                      </div>
+                      <button
+                        v-if="message.canDelete"
+                        @click="deleteMessage(message)"
+                        :disabled="deletingMessageId === message.id"
+                        class="rounded bg-gray-900/40 px-2 py-1 text-sm text-gray-300 transition hover:bg-red-900/40 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-60"
+                        :title="deletingMessageId === message.id ? 'Deleting message' : 'Delete message'"
+                        aria-label="Delete message"
+                      >
+                        {{ deletingMessageId === message.id ? '...' : '🗑' }}
+                      </button>
+                    </div>
+                    <p class="whitespace-pre-wrap text-sm leading-6" :class="getMessageTextClass(message)">{{ message.text }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <input
+                  v-model="chatInput"
+                  type="text"
+                  placeholder="Describe what your character says or does..."
+                  class="min-w-0 flex-1 rounded-xl border border-gray-600 bg-gray-700 p-3"
+                  :disabled="!canParticipateInSession || isChatBusy"
+                  @keyup.enter="sendChatMessage"
+                />
+                <button
+                  @click="sendChatMessage"
+                  :disabled="!canParticipateInSession || isChatBusy"
+                  :class="[
+                    'rounded-xl px-5 py-3 font-medium transition',
+                    canParticipateInSession && !isChatBusy ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-900/40 text-gray-400 cursor-not-allowed'
+                  ]"
+                >
+                  {{ isChatBusy ? 'Sending...' : 'Send' }}
+                </button>
+                <button
+                  v-if="canTriggerAi"
+                  @click="askAI"
+                  :disabled="!aiConfigured || !hasPendingPlayerMessages || isChatBusy"
+                  :class="[
+                    'rounded-xl px-5 py-3 font-medium transition',
+                    aiConfigured && hasPendingPlayerMessages && !isChatBusy ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-emerald-950/40 text-gray-400 cursor-not-allowed'
+                  ]"
+                  :title="hasPendingPlayerMessages ? 'Trigger the AI Game Master' : 'Wait for player messages before triggering the AI'"
+                >
+                  {{ isChatBusy ? 'Thinking...' : 'Trigger AI' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
       v-if="characterEditMode"
       class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/80 px-4 py-6"
     >
@@ -173,7 +277,17 @@
       <div class="lg:col-span-2 space-y-6">
         <!-- Chat area -->
         <div v-if="showChat" class="bg-gray-800 rounded-xl p-6">
-          <h3 class="text-xl font-bold text-white mb-4">Game Chat</h3>
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <h3 class="text-xl font-bold text-white">Game Chat</h3>
+            <button
+              @click="chatModalOpen = true"
+              class="rounded bg-gray-700 px-3 py-2 text-sm text-white transition hover:bg-gray-600"
+              title="Maximize chat"
+              aria-label="Maximize chat"
+            >
+              ⤢
+            </button>
+          </div>
           <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
             Join the session before sending or viewing session chat.
           </div>
@@ -378,6 +492,7 @@ const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
 const showChat = ref(true)
 const showCharacters = ref(true)
+const chatModalOpen = ref(false)
 const chatInput = ref('')
 const selectedCharacterId = ref('')
 const characters = ref([])
@@ -858,10 +973,10 @@ function getMessageTextClass(message) {
 
 function scrollChatToBottom() {
   setTimeout(() => {
-    const container = document.querySelector('.chat-messages')
-    if (container) {
+    const containers = document.querySelectorAll('.chat-messages')
+    containers.forEach((container) => {
       container.scrollTop = container.scrollHeight
-    }
+    })
   }, 100)
 }
 
