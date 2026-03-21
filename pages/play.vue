@@ -923,13 +923,8 @@ async function loadMessages(showLoading = true, { autoScroll = false } = {}) {
     }
     
     // Then add any existing messages that weren't in the new data
-    // BUT: if we have completed AI messages, exclude any streaming AI messages
     for (const existingMsg of chatMessages.value) {
       if (existingMsg.id && !seenIds.has(existingMsg.id)) {
-        // Skip streaming AI messages if we have completed AI messages
-        if (hasCompletedAiMessages && isAiMessage(existingMsg) && isStreamingAiMessage(existingMsg)) {
-          continue
-        }
         mergedMessages.push(existingMsg)
         seenIds.add(existingMsg.id)
       }
