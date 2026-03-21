@@ -34,6 +34,7 @@ export default defineNuxtConfig({
         realTimeChatEnabled: process.env.FEATURE_REAL_TIME_CHAT_ENABLED === 'true',
         characterSheetsEnabled: process.env.FEATURE_CHARACTER_SHEETS_ENABLED === 'true',
         diceRollerEnabled: process.env.FEATURE_DICE_ROLLER_ENABLED === 'true',
+        skipAuth: process.env.SKIP_AUTHENTICATION === 'true',
       },
     },
     // Private keys only available server-side
