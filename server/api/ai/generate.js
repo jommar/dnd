@@ -27,6 +27,50 @@ function formatRecentMessages(messages) {
   }).join('\n');
 }
 
+function formatPromptSections(sections) {
+  return sections
+    .filter((section) => section.content)
+    .map((section) => `${section.title}:\n${section.content}`)
+    .join('\n\n');
+}
+
+function formatCharacterSummary(character) {
+  if (!character) {
+    return '';
+  }
+
+  const identity = [
+    character.character_name || 'Unknown character',
+    character.character_race,
+    character.character_class,
+    character.character_level ? `Level ${character.character_level}` : null,
+  ].filter(Boolean).join(' ');
+
+  const combatStats = [
+    character.hit_points != null ? `HP ${character.hit_points}` : null,
+    character.armor_class != null ? `AC ${character.armor_class}` : null,
+    character.experience != null ? `EXP ${character.experience}%` : null,
+  ].filter(Boolean).join(', ');
+
+  const abilities = [
+    ['STR', character.strength],
+    ['DEX', character.dexterity],
+    ['CON', character.constitution],
+    ['INT', character.intelligence],
+    ['WIS', character.wisdom],
+    ['CHA', character.charisma],
+  ]
+    .filter(([, value]) => value != null)
+    .map(([label, value]) => `${label} ${value}`)
+    .join(', ');
+
+  return [
+    identity || null,
+    combatStats ? `Combat: ${combatStats}` : null,
+    abilities ? `Abilities: ${abilities}` : null,
+  ].filter(Boolean).join(' | ');
+}
+
 async function getSessionContext(sessionId, userId) {
   const session = await db('game_sessions')
     .select(
@@ -50,7 +94,22 @@ async function getSessionContext(sessionId, userId) {
   }
 
   const membership = await db('session_players')
-    .select('session_players.character_id', 'characters.name as character_name')
+    .select(
+      'session_players.character_id',
+      'characters.name as character_name',
+      'characters.race as character_race',
+      'characters.class as character_class',
+      'characters.level as character_level',
+      'characters.hit_points',
+      'characters.armor_class',
+      'characters.experience',
+      'characters.strength',
+      'characters.dexterity',
+      'characters.constitution',
+      'characters.intelligence',
+      'characters.wisdom',
+      'characters.charisma'
+    )
     .leftJoin('characters', 'session_players.character_id', 'characters.id')
     .where('session_players.session_id', sessionId)
     .where('session_players.user_id', userId)
@@ -70,6 +129,15 @@ async function getSessionContext(sessionId, userId) {
       'characters.race as character_race',
       'characters.class as character_class',
       'characters.level as character_level',
+      'characters.hit_points',
+      'characters.armor_class',
+      'characters.experience',
+      'characters.strength',
+      'characters.dexterity',
+      'characters.constitution',
+      'characters.intelligence',
+      'characters.wisdom',
+      'characters.charisma',
       'users.display_name as player_name'
     )
     .leftJoin('characters', 'session_players.character_id', 'characters.id')
@@ -318,36 +386,95 @@ function buildChatMessages({ prompt, context, sessionContext }) {
   const sessionSettings = sessionContext ? parseJsonField(sessionContext.session.settings) : null;
   const playerList = sessionContext
     ? sessionContext.players.map((player) => {
-      const baseName = player.character_name || player.player_name || 'Unknown Player';
-      const details = [player.character_race, player.character_class, player.character_level ? `Level ${player.character_level}` : null]
-        .filter(Boolean)
-        .join(' ');
-
-      return details ? `${baseName} (${details})` : baseName;
+      return formatCharacterSummary(player) || player.player_name || 'Unknown Player';
     }).join(', ')
     : '';
   const recentMessages = sessionContext ? formatRecentMessages(sessionContext.recentMessages) : '';
-  const activeCharacter = sessionContext?.membership?.character_name || 'Unknown character';
+  const activeCharacter = formatCharacterSummary(sessionContext?.membership) || 'Unknown character';
+  const systemPrompt = formatPromptSections([
+    {
+      title: 'Role',
+      content: 'You are the Game Master for a cooperative Dungeons & Dragons session. Stay in-world, move the fiction forward, and answer as a practical GM instead of a generic assistant.',
+    },
+    {
+      title: 'Priority Rules',
+      content: [
+        '1. Preserve player agency. Do not decide what a player thinks, chooses, or says beyond what appears in the prompt.',
+        '2. If the outcome of an action is uncertain, risky, contested, or dramatically important, do not resolve it immediately. Ask for a roll first.',
+        '3. If no roll is needed, narrate the immediate outcome clearly and concisely.',
+        '4. End with a clear next decision point, consequence, or prompt for action.',
+      ].join('\n'),
+    },
+    {
+      title: 'Roll Handling',
+      content: [
+        'Use short roll calls such as "Roll 1d20 + Dexterity", "Make a Strength check", or "Roll initiative".',
+        'Do not invent, simulate, or assume the roll result unless the transcript already contains it.',
+        'After asking for a roll, stop at the setup and wait for the player response instead of narrating the final success or failure.',
+      ].join('\n'),
+    },
+    {
+      title: 'Response Format',
+      content: [
+        'Always begin the first line of your response with exactly one of these markers:',
+        'ROLL REQUIRED: <short roll instruction>',
+        'NO ROLL: <short outcome summary>',
+        'If a roll is required, the rest of the response should briefly explain the situation and then stop for the player result.',
+        'If no roll is required, the rest of the response should narrate the immediate outcome and end with the next choice or hook.',
+        'Do not omit the marker and do not use any other prefix.',
+      ].join('\n'),
+    },
+    {
+      title: 'Mechanical Guardrails',
+      content: [
+        'When rules matter, make a sensible ruling and keep the game moving.',
+        'Do not change HP, AC, stats, inventory, conditions, or resources as if the database is already updated.',
+        'Experience values in character context are percentages from 0 to 100, not raw XP totals.',
+        'If players earn progress, describe it in percentage terms such as "gain 5% experience".',
+      ].join('\n'),
+    },
+    {
+      title: 'Style',
+      content: [
+        'Be immersive, concise, and actionable.',
+        'Prefer 1 to 3 short paragraphs unless the situation truly needs more.',
+        'Avoid disclaimers, meta commentary, or explaining that you are an AI.',
+      ].join('\n'),
+    },
+    {
+      title: 'Session Context',
+      content: [
+        sessionContext ? `Session: ${sessionContext.session.name}` : null,
+        sessionContext?.session?.description ? `Description: ${sessionContext.session.description}` : null,
+        sessionContext ? `Status: ${sessionContext.session.status}` : null,
+        playerList ? `Players: ${playerList}` : null,
+        sessionSettings ? `Settings: ${JSON.stringify(sessionSettings)}` : null,
+      ].filter(Boolean).join('\n'),
+    },
+  ]);
 
-  const systemPrompt = [
-    'You are the Game Master for a cooperative Dungeons & Dragons session.',
-    'Keep responses immersive, concise, and actionable.',
-    'Advance the scene, answer the player prompt directly, and avoid breaking character.',
-    'When rules matter, make a practical ruling instead of giving a generic disclaimer.',
-    'End with a clear narrative hook or decision point for the players.',
-    sessionContext ? `Session: ${sessionContext.session.name}` : null,
-    sessionContext?.session?.description ? `Session description: ${sessionContext.session.description}` : null,
-    sessionContext ? `Session status: ${sessionContext.session.status}` : null,
-    playerList ? `Players in session: ${playerList}` : null,
-    sessionSettings ? `Session settings: ${JSON.stringify(sessionSettings)}` : null,
-  ].filter(Boolean).join('\n');
-
-  const userPromptParts = [
-    sessionContext ? `Active player character: ${activeCharacter}` : null,
-    recentMessages ? `Recent session transcript:\n${recentMessages}` : null,
-    context ? `Additional context:\n${context}` : null,
-    `Player prompt: ${prompt}`,
-  ].filter(Boolean).join('\n\n');
+  const userPromptParts = formatPromptSections([
+    {
+      title: 'Active Character',
+      content: sessionContext ? activeCharacter : null,
+    },
+    {
+      title: 'Recent Transcript',
+      content: recentMessages || null,
+    },
+    {
+      title: 'Additional Context',
+      content: context || null,
+    },
+    {
+      title: 'Player Prompt',
+      content: prompt,
+    },
+    {
+      title: 'Reminder',
+      content: 'Return a response that starts with either "ROLL REQUIRED:" or "NO ROLL:".',
+    },
+  ]);
 
   return [
     { role: 'system', content: systemPrompt },

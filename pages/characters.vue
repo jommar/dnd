@@ -2,23 +2,24 @@
   <div class="max-w-6xl mx-auto">
     <div class="flex justify-between items-center mb-8">
       <h1 class="text-3xl font-bold text-yellow-400">Your Characters</h1>
-      <button @click="showCreateForm = true" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition">
+      <button @click="startCreateCharacter" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition">
         + Create New Character
       </button>
     </div>
     
-    <!-- Character creation form -->
-    <div v-if="showCreateForm" class="bg-gray-800 rounded-xl p-6 mb-8">
-      <h2 class="text-2xl font-bold text-white mb-4">Create New Character</h2>
-      <form @submit.prevent="createCharacter" class="space-y-4">
+    <div v-if="showCharacterForm" class="bg-gray-800 rounded-xl p-6 mb-8">
+      <h2 class="text-2xl font-bold text-white mb-4">
+        {{ editingCharacterId ? 'Edit Character' : 'Create New Character' }}
+      </h2>
+      <form @submit.prevent="saveCharacter" class="space-y-6">
         <div class="grid md:grid-cols-2 gap-4">
           <div>
             <label class="block text-gray-300 mb-2">Character Name</label>
-            <input v-model="newCharacter.name" type="text" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" required />
+            <input v-model="characterForm.name" type="text" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" required />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Race</label>
-            <select v-model="newCharacter.race" class="w-full p-2 bg-gray-700 border border-gray-600 rounded">
+            <select v-model="characterForm.race" class="w-full p-2 bg-gray-700 border border-gray-600 rounded">
               <option value="Human">Human</option>
               <option value="Elf">Elf</option>
               <option value="Dwarf">Dwarf</option>
@@ -33,7 +34,7 @@
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Class</label>
-            <select v-model="newCharacter.class" class="w-full p-2 bg-gray-700 border border-gray-600 rounded">
+            <select v-model="characterForm.class" class="w-full p-2 bg-gray-700 border border-gray-600 rounded">
               <option value="Fighter">Fighter</option>
               <option value="Warrior">Warrior</option>
               <option value="Wizard">Wizard</option>
@@ -48,23 +49,61 @@
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Level</label>
-            <input v-model="newCharacter.level" type="number" min="1" max="20" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+            <input v-model="characterForm.level" type="number" min="1" max="20" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-gray-300 mb-2">Current HP</label>
+            <input v-model="characterForm.hit_points" type="number" min="0" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Max HP</label>
+            <input v-model="characterForm.max_hit_points" type="number" min="1" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Armor Class</label>
+            <input v-model="characterForm.armor_class" type="number" min="1" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Speed</label>
+            <input v-model="characterForm.speed" type="number" min="0" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
           </div>
         </div>
         
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div v-for="attr in attributes" :key="attr">
             <label class="block text-gray-300 mb-2 text-center">{{ attr.toUpperCase() }}</label>
-            <input v-model="newCharacter[attr]" type="number" min="1" max="30" class="w-full p-2 bg-gray-700 border border-gray-600 rounded text-center" />
+            <input v-model="characterForm[attr]" type="number" min="1" max="30" class="w-full p-2 bg-gray-700 border border-gray-600 rounded text-center" />
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-gray-300 mb-2">Experience (%)</label>
+            <input v-model="characterForm.experience" type="number" min="0" max="100" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Background</label>
+            <textarea v-model="characterForm.background" rows="4" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Personality</label>
+            <textarea v-model="characterForm.personality" rows="4" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Appearance</label>
+            <textarea v-model="characterForm.appearance" rows="4" class="w-full p-2 bg-gray-700 border border-gray-600 rounded" />
           </div>
         </div>
         
         <div class="flex justify-end space-x-4">
-          <button type="button" @click="showCreateForm = false" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded">
+          <button type="button" @click="cancelCharacterForm" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded">
             Cancel
           </button>
-          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded">
-            Create Character
+          <button type="submit" :disabled="savingCharacter" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded disabled:cursor-not-allowed disabled:bg-blue-900/50">
+            {{ savingCharacter ? 'Saving...' : (editingCharacterId ? 'Save Changes' : 'Create Character') }}
           </button>
         </div>
       </form>
@@ -79,7 +118,7 @@
       <div class="text-4xl mb-4">🧙</div>
       <h3 class="text-2xl text-white mb-2">No Characters Yet</h3>
       <p class="text-gray-300 mb-6">Create your first character to start your adventure!</p>
-      <button @click="showCreateForm = true" class="px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg">
+      <button @click="startCreateCharacter" class="px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg">
         Create Your First Character
       </button>
     </div>
@@ -105,9 +144,6 @@
         </div>
         
         <div class="flex justify-end space-x-2">
-          <button @click="viewCharacter(character)" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm">
-            View
-          </button>
           <button @click="editCharacter(character)" class="px-3 py-1 bg-yellow-600 hover:bg-yellow-700 rounded text-sm">
             Edit
           </button>
@@ -121,31 +157,38 @@
 </template>
 
 <script setup>
-const showCreateForm = ref(false)
+const showCharacterForm = ref(false)
 const loading = ref(true)
+const savingCharacter = ref(false)
 const characters = ref([])
+const editingCharacterId = ref('')
 
 const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma']
 
-const newCharacter = ref({
-  name: '',
-  race: 'Human',
-  class: 'Fighter',
-  level: 1,
-  strength: 10,
-  dexterity: 10,
-  constitution: 10,
-  intelligence: 10,
-  wisdom: 10,
-  charisma: 10,
-  hit_points: 10,
-  max_hit_points: 10,
-  armor_class: 10,
-  speed: 30,
-  background: '',
-  personality: '',
-  appearance: ''
-})
+function createDefaultCharacterForm() {
+  return {
+    name: '',
+    race: 'Human',
+    class: 'Fighter',
+    level: 1,
+    experience: 0,
+    strength: 10,
+    dexterity: 10,
+    constitution: 10,
+    intelligence: 10,
+    wisdom: 10,
+    charisma: 10,
+    hit_points: 10,
+    max_hit_points: 10,
+    armor_class: 10,
+    speed: 30,
+    background: '',
+    personality: '',
+    appearance: ''
+  }
+}
+
+const characterForm = ref(createDefaultCharacterForm())
 
 // Fetch characters
 onMounted(async () => {
@@ -164,52 +207,51 @@ async function loadCharacters() {
   }
 }
 
-async function createCharacter() {
+async function saveCharacter() {
   try {
-    await $fetch('/api/characters/create', {
-      method: 'POST',
-      body: newCharacter.value
-    })
-    
-    showCreateForm.value = false
-    resetNewCharacter()
+    savingCharacter.value = true
+
+    if (editingCharacterId.value) {
+      await $fetch(`/api/characters/${editingCharacterId.value}`, {
+        method: 'PUT',
+        body: characterForm.value
+      })
+    } else {
+      await $fetch('/api/characters/create', {
+        method: 'POST',
+        body: characterForm.value
+      })
+    }
+
+    cancelCharacterForm()
     await loadCharacters()
   } catch (error) {
-    console.error('Error creating character:', error)
-    alert('Failed to create character')
+    console.error('Error saving character:', error)
+    alert(error.data?.message || 'Failed to save character')
+  } finally {
+    savingCharacter.value = false
   }
 }
 
-function resetNewCharacter() {
-  newCharacter.value = {
-    name: '',
-    race: 'Human',
-    class: 'Fighter',
-    level: 1,
-    strength: 10,
-    dexterity: 10,
-    constitution: 10,
-    intelligence: 10,
-    wisdom: 10,
-    charisma: 10,
-    hit_points: 10,
-    max_hit_points: 10,
-    armor_class: 10,
-    speed: 30,
-    background: '',
-    personality: '',
-    appearance: ''
-  }
+function startCreateCharacter() {
+  editingCharacterId.value = ''
+  characterForm.value = createDefaultCharacterForm()
+  showCharacterForm.value = true
 }
 
-function viewCharacter(character) {
-  // Navigate to character detail view
-  console.log('View character:', character)
+function cancelCharacterForm() {
+  showCharacterForm.value = false
+  editingCharacterId.value = ''
+  characterForm.value = createDefaultCharacterForm()
 }
 
 function editCharacter(character) {
-  // Navigate to edit view
-  console.log('Edit character:', character)
+  editingCharacterId.value = character.id
+  characterForm.value = {
+    ...createDefaultCharacterForm(),
+    ...character,
+  }
+  showCharacterForm.value = true
 }
 
 async function deleteCharacter(character) {

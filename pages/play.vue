@@ -1,5 +1,111 @@
 <template>
   <div class="max-w-6xl mx-auto">
+    <div
+      v-if="characterEditMode"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/80 px-4 py-6"
+    >
+      <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-2xl">
+        <div class="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Edit Character</h2>
+            <p class="mt-1 text-sm text-gray-400">Update your character sheet without leaving the play screen.</p>
+          </div>
+          <button
+            @click="cancelCharacterEdits"
+            :disabled="savingCharacter"
+            class="rounded bg-gray-800 px-3 py-2 text-sm text-gray-300 transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Close
+          </button>
+        </div>
+
+        <div class="space-y-6">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Character Name</label>
+              <input :value="characterForm.name" type="text" disabled class="w-full rounded border border-gray-700 bg-gray-800/60 px-3 py-2 text-gray-400" />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Race</label>
+              <select v-model="characterForm.race" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white">
+                <option v-for="race in raceOptions" :key="race" :value="race">
+                  {{ race }}
+                </option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Class</label>
+              <select v-model="characterForm.class" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white">
+                <option v-for="className in classOptions" :key="className" :value="className">
+                  {{ className }}
+                </option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Level</label>
+              <input v-model="characterForm.level" type="number" min="1" max="20" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white" />
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Current HP</label>
+              <input v-model="characterForm.hit_points" type="number" min="0" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Max HP</label>
+              <input v-model="characterForm.max_hit_points" type="number" min="1" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Armor Class</label>
+              <input v-model="characterForm.armor_class" type="number" min="1" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Speed</label>
+              <input v-model="characterForm.speed" type="number" min="0" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div v-for="attr in attributes" :key="attr">
+              <label class="mb-2 block text-center text-sm text-gray-300">{{ attr.toUpperCase() }}</label>
+              <input
+                v-model="characterForm[attr]"
+                type="number"
+                min="1"
+                max="30"
+                class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-center text-yellow-300"
+              />
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="mb-2 block text-sm text-gray-300">Experience (%)</label>
+              <input v-model="characterForm.experience" type="number" min="0" max="100" class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            @click="cancelCharacterEdits"
+            :disabled="savingCharacter"
+            class="rounded bg-gray-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Cancel
+          </button>
+          <button
+            @click="saveCharacterEdits"
+            :disabled="savingCharacter"
+            class="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-900/50"
+          >
+            {{ savingCharacter ? 'Saving...' : 'Save Stats' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="flex justify-between items-center mb-8">
       <h1 class="text-3xl font-bold text-yellow-400">Game Session</h1>
       <div class="flex space-x-2">
@@ -141,7 +247,7 @@
                 <p class="text-gray-300 text-sm">{{ selectedCharacter.race }} {{ selectedCharacter.class }} - Level {{ selectedCharacter.level }}</p>
               </div>
               <div class="text-right">
-                <div class="text-sm text-gray-400">HP: {{ selectedCharacter.hit_points }}</div>
+                <div class="text-sm text-gray-400">HP: {{ selectedCharacter.hit_points }}/{{ selectedCharacter.max_hit_points }}</div>
                 <div class="text-sm text-gray-400">AC: {{ selectedCharacter.armor_class }}</div>
               </div>
             </div>
@@ -152,9 +258,18 @@
                 <div class="text-lg font-bold text-yellow-400">{{ selectedCharacter[attr] }}</div>
               </div>
             </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button
+                @click="startCharacterEditing"
+                class="rounded bg-yellow-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-yellow-700"
+              >
+                Edit Stats
+              </button>
+            </div>
             
             <div class="pt-2">
-              <select v-model="selectedCharacterId" class="w-full p-2 bg-gray-700 border border-gray-600 rounded">
+              <select v-model="selectedCharacterId" :disabled="characterEditMode || savingCharacter" class="w-full p-2 bg-gray-700 border border-gray-600 rounded disabled:cursor-not-allowed disabled:opacity-60">
                 <option value="">Select Character</option>
                 <option v-for="character in characters" :key="character.id" :value="character.id">
                   {{ character.name }}
@@ -241,6 +356,9 @@ const chatInput = ref('')
 const selectedCharacterId = ref('')
 const characters = ref([])
 const selectedCharacter = ref(null)
+const characterEditMode = ref(false)
+const savingCharacter = ref(false)
+const characterForm = ref(createDefaultCharacterForm())
 const messageRefreshHandle = ref(null)
 const messagesLoading = ref(false)
 const sendingMessage = ref(false)
@@ -278,6 +396,30 @@ const session = ref({
 
 const chatMessages = ref([])
 const JOINED_SESSIONS_KEY = 'dnd_joined_sessions'
+const raceOptions = [
+  'Human',
+  'Elf',
+  'Dwarf',
+  'Halfling',
+  'Orc',
+  'Gnome',
+  'Half-Elf',
+  'Half-Orc',
+  'Tiefling',
+  'Dragonborn',
+]
+const classOptions = [
+  'Fighter',
+  'Warrior',
+  'Wizard',
+  'Rogue',
+  'Cleric',
+  'Bard',
+  'Monk',
+  'Paladin',
+  'Sorcerer',
+  'Warlock',
+]
 const PLAYER_MESSAGE_STYLES = [
   {
     bubble: 'bg-sky-600/90 border border-sky-400/40',
@@ -310,6 +452,26 @@ const PLAYER_MESSAGE_STYLES = [
     text: 'text-fuchsia-50',
   },
 ]
+
+function createDefaultCharacterForm() {
+  return {
+    name: '',
+    race: 'Human',
+    class: 'Fighter',
+    level: 1,
+    experience: 0,
+    strength: 10,
+    dexterity: 10,
+    constitution: 10,
+    intelligence: 10,
+    wisdom: 10,
+    charisma: 10,
+    hit_points: 10,
+    max_hit_points: 10,
+    armor_class: 10,
+    speed: 30,
+  }
+}
 
 function getStoredJoinedSessions() {
   try {
@@ -377,7 +539,7 @@ onMounted(async () => {
   }
 
   if (canParticipateInSession.value) {
-    await loadMessages()
+    await loadMessages(true, { autoScroll: true })
   }
 
   startMessageRefresh()
@@ -422,7 +584,7 @@ async function loadSession() {
   }
 }
 
-async function loadMessages(showLoading = true) {
+async function loadMessages(showLoading = true, { autoScroll = false } = {}) {
   if (!sessionId.value || !canParticipateInSession.value) {
     chatMessages.value = []
     return
@@ -435,7 +597,9 @@ async function loadMessages(showLoading = true) {
 
     const response = await $fetch(`/api/sessions/${sessionId.value}/messages`)
     chatMessages.value = response.data || []
-    scrollChatToBottom()
+    if (autoScroll) {
+      scrollChatToBottom()
+    }
   } catch (error) {
     console.error('Failed to load messages:', error)
   } finally {
@@ -476,7 +640,7 @@ async function joinCurrentSession(silent = false) {
     storeJoinedCharacterId(sessionId.value, session.value.membershipCharacterId || selectedCharacterId.value)
     applyPreferredCharacterSelection()
 
-    await loadMessages()
+    await loadMessages(true, { autoScroll: true })
     startMessageRefresh()
   } catch (error) {
     console.error('Failed to join session from play screen:', error)
@@ -492,6 +656,8 @@ function applyPreferredCharacterSelection() {
   if (characters.value.length === 0) {
     selectedCharacter.value = null
     selectedCharacterId.value = ''
+    characterEditMode.value = false
+    characterForm.value = createDefaultCharacterForm()
     return
   }
 
@@ -503,11 +669,63 @@ function applyPreferredCharacterSelection() {
 
   selectedCharacterId.value = preferredCharacter?.id || ''
   selectedCharacter.value = preferredCharacter || null
+  if (!characterEditMode.value) {
+    syncCharacterFormFromSelection()
+  }
 }
 
 watch(selectedCharacterId, (newId) => {
   selectedCharacter.value = characters.value.find(c => c.id === newId) || null
+  if (!characterEditMode.value) {
+    syncCharacterFormFromSelection()
+  }
 })
+
+function syncCharacterFormFromSelection() {
+  characterForm.value = {
+    ...createDefaultCharacterForm(),
+    ...(selectedCharacter.value || {}),
+  }
+}
+
+function startCharacterEditing() {
+  if (!selectedCharacter.value) return
+  syncCharacterFormFromSelection()
+  characterEditMode.value = true
+}
+
+function cancelCharacterEdits() {
+  characterEditMode.value = false
+  syncCharacterFormFromSelection()
+}
+
+async function saveCharacterEdits() {
+  if (!selectedCharacter.value?.id) return
+
+  try {
+    savingCharacter.value = true
+    const response = await $fetch(`/api/characters/${selectedCharacter.value.id}`, {
+      method: 'PUT',
+      body: characterForm.value,
+    })
+
+    const updatedCharacter = response.data
+    characters.value = characters.value.map(character => (
+      character.id === updatedCharacter.id ? updatedCharacter : character
+    ))
+    selectedCharacter.value = updatedCharacter
+    characterForm.value = {
+      ...createDefaultCharacterForm(),
+      ...updatedCharacter,
+    }
+    characterEditMode.value = false
+  } catch (error) {
+    console.error('Failed to save character from play screen:', error)
+    alert(error.data?.message || error.message || 'Failed to save character')
+  } finally {
+    savingCharacter.value = false
+  }
+}
 
 function getPlayerSenderName() {
   return selectedCharacter.value?.name?.trim() || 'You'
@@ -590,7 +808,6 @@ function appendToTemporaryAiMessage(messageId, chunk) {
   const targetMessage = chatMessages.value.find(message => message.id === messageId)
   if (!targetMessage) return
   targetMessage.text = targetMessage.text === '...' ? chunk : `${targetMessage.text}${chunk}`
-  scrollChatToBottom()
 }
 
 function removeTemporaryAiMessage(messageId) {
@@ -780,6 +997,7 @@ async function streamAiResponse(playerPrompt) {
         streamed: true,
       },
     })
+    scrollChatToBottom()
   } catch (error) {
     removeTemporaryAiMessage(temporaryMessageId)
     throw error
