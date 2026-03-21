@@ -10,7 +10,7 @@ function parseDatabaseUrl() {
     const url = new URL(process.env.DATABASE_URL);
     return {
       host: url.hostname,
-      port: url.port || 3306,
+      port: url.port || 3308,
       database: url.pathname.substring(1),
       user: url.username,
       password: url.password,
@@ -45,7 +45,7 @@ const developmentConfig = {
   ...commonConfig,
   connection: parseDatabaseUrl() || {
     host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT) || 3306,
+    port: parseInt(process.env.DB_PORT) || 3308,
     database: process.env.DB_NAME || 'dnd_game',
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || 'password',
@@ -73,7 +73,7 @@ const productionConfig = {
   ...commonConfig,
   connection: parseDatabaseUrl() || {
     host: process.env.DB_HOST,
-    port: parseInt(process.env.DB_PORT) || 3306,
+    port: parseInt(process.env.DB_PORT) || 3308,
     database: process.env.DB_NAME,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
@@ -127,7 +127,7 @@ export default {
 //
 // Required for development:
 // DB_HOST=localhost
-// DB_PORT=3306
+// DB_PORT=3308
 // DB_NAME=dnd_game
 // DB_USER=root
 // DB_PASSWORD=password

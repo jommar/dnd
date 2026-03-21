@@ -23,15 +23,27 @@
               <option value="Elf">Elf</option>
               <option value="Dwarf">Dwarf</option>
               <option value="Halfling">Halfling</option>
+              <option value="Orc">Orc</option>
+              <option value="Gnome">Gnome</option>
+              <option value="Half-Elf">Half-Elf</option>
+              <option value="Half-Orc">Half-Orc</option>
+              <option value="Tiefling">Tiefling</option>
+              <option value="Dragonborn">Dragonborn</option>
             </select>
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Class</label>
             <select v-model="newCharacter.class" class="w-full p-2 bg-gray-700 border border-gray-600 rounded">
               <option value="Fighter">Fighter</option>
+              <option value="Warrior">Warrior</option>
               <option value="Wizard">Wizard</option>
               <option value="Rogue">Rogue</option>
               <option value="Cleric">Cleric</option>
+              <option value="Bard">Bard</option>
+              <option value="Monk">Monk</option>
+              <option value="Paladin">Paladin</option>
+              <option value="Sorcerer">Sorcerer</option>
+              <option value="Warlock">Warlock</option>
             </select>
           </div>
           <div>

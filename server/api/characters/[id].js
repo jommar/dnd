@@ -5,7 +5,7 @@ import { requireAuth } from '../../middleware/auth.js';
 // GET /api/characters/[id] - Get specific character
 export default defineEventHandler(async (event) => {
   try {
-    const auth = requireAuth(event);
+    const auth = await requireAuth(event);
     const userId = auth.userId;
     const characterId = event.context.params?.id;
 

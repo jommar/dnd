@@ -24,6 +24,12 @@ export default defineNuxtConfig({
     layoutTransition: { name: 'layout', mode: 'out-in' },
   },
 
+  // Dev server configuration
+  devServer: {
+    port: process.env.PORT ? parseInt(process.env.PORT) : 3000,
+    host: '0.0.0.0', // Listen on all interfaces
+  },
+
   // Runtime configuration (environment variables)
   runtimeConfig: {
     public: {
