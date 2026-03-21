@@ -54,7 +54,7 @@ export default defineNuxtConfig({
     googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
     openrouterApiKey: process.env.OPENROUTER_API_KEY,
     openrouterBaseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
-    aiModel: process.env.AI_MODEL || 'openai/gpt-4-turbo-preview',
+    aiModel: process.env.OPENROUTER_LLM_MODEL || process.env.AI_MODEL || 'openai/gpt-4-turbo-preview',
     aiMaxTokens: process.env.AI_MAX_TOKENS ? parseInt(process.env.AI_MAX_TOKENS) : 4000,
     redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   },

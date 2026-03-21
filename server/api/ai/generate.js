@@ -61,7 +61,13 @@ async function getSessionContext(sessionId, userId) {
   }
 
   const players = await db('session_players')
-    .select('characters.name as character_name', 'users.display_name as player_name')
+    .select(
+      'characters.name as character_name',
+      'characters.race as character_race',
+      'characters.class as character_class',
+      'characters.level as character_level',
+      'users.display_name as player_name'
+    )
     .leftJoin('characters', 'session_players.character_id', 'characters.id')
     .leftJoin('users', 'session_players.user_id', 'users.id')
     .where('session_players.session_id', sessionId)
@@ -93,7 +99,14 @@ async function getSessionContext(sessionId, userId) {
 function buildChatMessages({ prompt, context, sessionContext }) {
   const sessionSettings = sessionContext ? parseJsonField(sessionContext.session.settings) : null;
   const playerList = sessionContext
-    ? sessionContext.players.map((player) => player.character_name || player.player_name || 'Unknown Player').join(', ')
+    ? sessionContext.players.map((player) => {
+      const baseName = player.character_name || player.player_name || 'Unknown Player';
+      const details = [player.character_race, player.character_class, player.character_level ? `Level ${player.character_level}` : null]
+        .filter(Boolean)
+        .join(' ');
+
+      return details ? `${baseName} (${details})` : baseName;
+    }).join(', ')
     : '';
   const recentMessages = sessionContext ? formatRecentMessages(sessionContext.recentMessages) : '';
   const activeCharacter = sessionContext?.membership?.character_name || 'Unknown character';

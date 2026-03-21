@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (method === 'POST') {
-      const body = await readBody(event);
+      const body = await readBody(event) || {};
       const session = await getSessionWithPlayerCount(sessionId);
 
       if (!session) {
@@ -83,10 +83,22 @@ export default defineEventHandler(async (event) => {
         });
       }
 
+      const selectedCharacter = await db('characters')
+        .select('id')
+        .where({ id: characterId, user_id: userId })
+        .first();
+
+      if (!selectedCharacter) {
+        throw createError({
+          statusCode: 400,
+          message: 'Selected character is invalid for this user',
+        });
+      }
+
       await db('session_players').insert({
         session_id: sessionId,
         user_id: userId,
-        character_id: characterId,
+        character_id: selectedCharacter.id,
       });
 
       return {
@@ -94,7 +106,7 @@ export default defineEventHandler(async (event) => {
         message: 'Joined session successfully',
         data: {
           sessionId,
-          characterId,
+          characterId: selectedCharacter.id,
           playerCount: (Number(session.player_count) || 0) + 1,
         },
       };

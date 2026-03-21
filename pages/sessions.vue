@@ -176,6 +176,7 @@ const sessions = ref([])
 const activeFilter = ref('all')
 const createError = ref('')
 const sessionRefreshHandle = ref(null)
+const JOINED_SESSIONS_KEY = 'dnd_joined_sessions'
 
 const filters = [
   { label: 'All Sessions', value: 'all' },
@@ -190,6 +191,28 @@ const newSession = ref({
   description: '',
   maxPlayers: 5,
 })
+
+function getStoredJoinedSessions() {
+  try {
+    return JSON.parse(localStorage.getItem(JOINED_SESSIONS_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function storeJoinedCharacterId(sessionId, characterId) {
+  if (!sessionId || !characterId) return
+  const joinedSessions = getStoredJoinedSessions()
+  joinedSessions[sessionId] = characterId
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions))
+}
+
+function clearStoredJoinedCharacterId(sessionId) {
+  if (!sessionId) return
+  const joinedSessions = getStoredJoinedSessions()
+  delete joinedSessions[sessionId]
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions))
+}
 
 // Filter sessions based on active filter
 const filteredSessions = computed(() => {
@@ -272,6 +295,9 @@ async function joinSession(session) {
 
     session.isPlayer = true
     session.playerCount = response.data.playerCount
+    if (response.data.characterId) {
+      storeJoinedCharacterId(session.id, response.data.characterId)
+    }
   } catch (error) {
     console.error('Error joining session:', error)
     alert(error.data?.message || 'Failed to join session')
@@ -288,6 +314,7 @@ async function leaveSession(session) {
 
     session.isPlayer = false
     session.playerCount = response.data.playerCount
+    clearStoredJoinedCharacterId(session.id)
   } catch (error) {
     console.error('Error leaving session:', error)
     alert(error.data?.message || 'Failed to leave session')
@@ -302,6 +329,7 @@ async function deleteSession(session) {
       method: 'DELETE',
     })
 
+    clearStoredJoinedCharacterId(session.id)
     sessions.value = sessions.value.filter(existingSession => existingSession.id !== session.id)
   } catch (error) {
     console.error('Error deleting session:', error)

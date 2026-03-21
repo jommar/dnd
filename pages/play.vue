@@ -35,6 +35,33 @@
         </div>
       </div>
     </div>
+
+    <div
+      v-if="showJoinWarning"
+      class="mb-6 rounded-xl border border-amber-700 bg-amber-900/40 px-4 py-4 text-amber-100"
+    >
+      You are viewing this session but have not joined it yet. Join the session from the Sessions page before using chat, dice rolls, or player actions.
+      <div class="mt-3 flex flex-wrap gap-3">
+        <button
+          @click="joinCurrentSession"
+          :disabled="joiningSession || !selectedCharacterId"
+          :class="[
+            'rounded px-4 py-2 text-sm font-medium text-white transition',
+            joiningSession || !selectedCharacterId
+              ? 'bg-amber-900/50 cursor-not-allowed text-amber-200'
+              : 'bg-amber-700 hover:bg-amber-600'
+          ]"
+        >
+          {{ joiningSession ? 'Joining...' : 'Join This Session' }}
+        </button>
+        <NuxtLink to="/sessions" class="inline-block rounded bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-600 transition">
+          Go To Sessions
+        </NuxtLink>
+      </div>
+      <p v-if="!selectedCharacterId" class="mt-3 text-sm text-amber-200">
+        Select or create a character first so you can join this session.
+      </p>
+    </div>
     
     <div class="grid lg:grid-cols-3 gap-6">
       <!-- Main game area -->
@@ -52,9 +79,12 @@
         </div>
         
         <!-- Dice roller -->
-        <div class="bg-gray-800 rounded-xl p-6">
+        <div :class="['bg-gray-800 rounded-xl p-6', !canParticipateInSession ? 'opacity-60' : '']">
           <h3 class="text-xl font-bold text-white mb-4">Dice Roller</h3>
-          <DiceRoller :session-id="sessionId" :character-id="selectedCharacterId" />
+          <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+            Join the session before rolling dice for this game.
+          </div>
+          <DiceRoller v-else :session-id="sessionId" :character-id="selectedCharacterId" />
         </div>
       </div>
       
@@ -102,6 +132,9 @@
         <!-- Chat area -->
         <div v-if="showChat" class="bg-gray-800 rounded-xl p-6">
           <h3 class="text-xl font-bold text-white mb-4">Game Chat</h3>
+          <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+            Join the session before sending or viewing session chat.
+          </div>
           <div class="chat-messages mb-4 space-y-3 max-h-64 overflow-y-auto">
             <div v-for="message in chatMessages" :key="message.id" class="bg-gray-700 p-3 rounded">
               <div class="flex items-center space-x-2 mb-1">
@@ -118,11 +151,16 @@
               type="text" 
               placeholder="Type a message..." 
               class="flex-1 p-2 bg-gray-700 border border-gray-600 rounded"
+              :disabled="!canParticipateInSession"
               @keyup.enter="sendChatMessage"
             />
             <button 
               @click="sendChatMessage" 
-              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded transition"
+              :disabled="!canParticipateInSession"
+              :class="[
+                'px-4 py-2 rounded transition',
+                canParticipateInSession ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-900/40 text-gray-400 cursor-not-allowed'
+              ]"
             >
               Send
             </button>
@@ -136,25 +174,25 @@
             AI Game Master is not configured. Set `OPENROUTER_API_KEY` in `.env` and restart the app.
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button @click="performAction('move')" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
+            <button @click="performAction('move')" :disabled="!canParticipateInSession" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
               <div class="text-center">
                 <div class="text-2xl mb-1">🚶</div>
                 <div class="text-sm text-gray-300">Move</div>
               </div>
             </button>
-            <button @click="performAction('attack')" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
+            <button @click="performAction('attack')" :disabled="!canParticipateInSession" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
               <div class="text-center">
                 <div class="text-2xl mb-1">⚔️</div>
                 <div class="text-sm text-gray-300">Attack</div>
               </div>
             </button>
-            <button @click="performAction('cast')" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
+            <button @click="performAction('cast')" :disabled="!canParticipateInSession" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
               <div class="text-center">
                 <div class="text-2xl mb-1">✨</div>
                 <div class="text-sm text-gray-300">Cast</div>
               </div>
             </button>
-            <button @click="performAction('interact')" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
+            <button @click="performAction('interact')" :disabled="!canParticipateInSession" class="p-3 bg-gray-700 hover:bg-gray-600 rounded transition">
               <div class="text-center">
                 <div class="text-2xl mb-1">🤝</div>
                 <div class="text-sm text-gray-300">Interact</div>
@@ -162,10 +200,10 @@
             </button>
             <button
               @click="askAI"
-              :disabled="!aiConfigured"
+              :disabled="!aiConfigured || !canParticipateInSession"
               :class="[
                 'p-3 rounded transition col-span-2',
-                aiConfigured ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
+                aiConfigured && canParticipateInSession ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
               ]"
             >
               <div class="text-center">
@@ -194,11 +232,21 @@ const selectedCharacter = ref(null)
 const messageRefreshHandle = ref(null)
 const messagesLoading = ref(false)
 const sendingMessage = ref(false)
+const joiningSession = ref(false)
+const sessionAccessChecked = ref(false)
+const sessionLoadFailed = ref(false)
+const attemptedStoredJoin = ref(false)
 const sessionId = computed(() => {
   const value = route.query.session
   return typeof value === 'string' ? value : ''
 })
 const aiConfigured = computed(() => Boolean(runtimeConfig.public.aiConfigured))
+const canParticipateInSession = computed(() => Boolean(session.value.isPlayer || session.value.isGameMaster))
+const showJoinWarning = computed(() => (
+  Boolean(sessionId.value) &&
+  sessionAccessChecked.value &&
+  !canParticipateInSession.value
+))
 
 const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma']
 
@@ -209,23 +257,76 @@ const session = ref({
   playerCount: 3,
   maxPlayers: 5,
   membershipCharacterId: null,
+  isPlayer: false,
+  isGameMaster: false,
 })
 
 const chatMessages = ref([])
+const JOINED_SESSIONS_KEY = 'dnd_joined_sessions'
+
+function getStoredJoinedSessions() {
+  try {
+    return JSON.parse(localStorage.getItem(JOINED_SESSIONS_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function getStoredJoinedCharacterId(targetSessionId) {
+  if (!import.meta.client || !targetSessionId) return ''
+  const joinedSessions = getStoredJoinedSessions()
+  return joinedSessions[targetSessionId] || ''
+}
+
+function storeJoinedCharacterId(targetSessionId, characterId) {
+  if (!import.meta.client || !targetSessionId || !characterId) return
+  const joinedSessions = getStoredJoinedSessions()
+  joinedSessions[targetSessionId] = characterId
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions))
+}
+
+function clearStoredJoinedCharacterId(targetSessionId) {
+  if (!import.meta.client || !targetSessionId) return
+  const joinedSessions = getStoredJoinedSessions()
+  delete joinedSessions[targetSessionId]
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions))
+}
+
+function startMessageRefresh() {
+  if (messageRefreshHandle.value) {
+    window.clearInterval(messageRefreshHandle.value)
+  }
+
+  if (sessionId.value && canParticipateInSession.value) {
+    messageRefreshHandle.value = window.setInterval(() => {
+      loadMessages(false)
+    }, 3000)
+  }
+}
 
 // Fetch characters on mount
 onMounted(async () => {
   await Promise.all([
     loadCharacters(),
     loadSession(),
-    loadMessages(),
   ])
 
-  if (sessionId.value) {
-    messageRefreshHandle.value = window.setInterval(() => {
-      loadMessages(false)
-    }, 3000)
+  if (!canParticipateInSession.value) {
+    const storedCharacterId = getStoredJoinedCharacterId(sessionId.value)
+    if (storedCharacterId && !attemptedStoredJoin.value) {
+      attemptedStoredJoin.value = true
+      if (characters.value.some(character => character.id === storedCharacterId)) {
+        selectedCharacterId.value = storedCharacterId
+      }
+      await joinCurrentSession(true)
+    }
   }
+
+  if (canParticipateInSession.value) {
+    await loadMessages()
+  }
+
+  startMessageRefresh()
 })
 
 onBeforeUnmount(() => {
@@ -245,13 +346,18 @@ async function loadCharacters() {
 }
 
 async function loadSession() {
-  if (!sessionId.value) return
+  if (!sessionId.value) {
+    sessionAccessChecked.value = true
+    return
+  }
 
   try {
+    sessionLoadFailed.value = false
     const response = await $fetch(`/api/sessions/${sessionId.value}`)
     session.value = response.data
     applyPreferredCharacterSelection()
   } catch (error) {
+    sessionLoadFailed.value = true
     console.error('Failed to load session:', error)
     chatMessages.value.unshift({
       id: Date.now(),
@@ -259,11 +365,16 @@ async function loadSession() {
       text: 'Unable to load the selected session. Using demo session details instead.',
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     })
+  } finally {
+    sessionAccessChecked.value = true
   }
 }
 
 async function loadMessages(showLoading = true) {
-  if (!sessionId.value) return
+  if (!sessionId.value || !canParticipateInSession.value) {
+    chatMessages.value = []
+    return
+  }
 
   try {
     if (showLoading) {
@@ -279,6 +390,49 @@ async function loadMessages(showLoading = true) {
     if (showLoading) {
       messagesLoading.value = false
     }
+  }
+}
+
+async function joinCurrentSession(silent = false) {
+  if (!sessionId.value) return
+
+  if (!selectedCharacterId.value) {
+    if (!silent) {
+      alert('Select or create a character before joining this session.')
+    }
+    return
+  }
+
+  try {
+    joiningSession.value = true
+    const response = await $fetch(`/api/sessions/${sessionId.value}/join`, {
+      method: 'POST',
+      body: {
+        characterId: selectedCharacterId.value,
+      },
+    })
+
+    session.value = {
+      ...session.value,
+      isPlayer: true,
+      membershipCharacterId: response.data?.characterId || selectedCharacterId.value,
+      membershipCharacterName: selectedCharacter.value?.name || session.value.membershipCharacterName || null,
+      playerCount: response.data?.playerCount ?? session.value.playerCount,
+    }
+    sessionAccessChecked.value = true
+    sessionLoadFailed.value = false
+    storeJoinedCharacterId(sessionId.value, session.value.membershipCharacterId || selectedCharacterId.value)
+    applyPreferredCharacterSelection()
+
+    await loadMessages()
+    startMessageRefresh()
+  } catch (error) {
+    console.error('Failed to join session from play screen:', error)
+    if (!silent) {
+      alert(error.data?.message || error.message || 'Failed to join session')
+    }
+  } finally {
+    joiningSession.value = false
   }
 }
 
@@ -335,18 +489,68 @@ async function postMessage(payload) {
   return message
 }
 
-async function sendChatMessage() {
-  if (!chatInput.value.trim() || sendingMessage.value) return
+async function requestAiResponse(playerPrompt, { postPlayerPrompt = false } = {}) {
+  if (!canParticipateInSession.value) {
+    alert('Join the session before asking the AI Game Master.')
+    return
+  }
 
-  try {
-    sendingMessage.value = true
+  if (!aiConfigured.value) {
+    alert('AI Game Master is not configured. Set OPENROUTER_API_KEY in .env and restart the app.')
+    return
+  }
+
+  const normalizedPrompt = playerPrompt.trim() || 'What happens next in our adventure?'
+
+  if (postPlayerPrompt && playerPrompt.trim()) {
     await postMessage({
-      content: chatInput.value,
+      content: normalizedPrompt,
       messageType: 'chat',
       senderType: 'player',
       characterId: selectedCharacterId.value || undefined,
     })
     chatInput.value = ''
+  }
+
+  const response = await $fetch('/api/ai/generate', {
+    method: 'POST',
+    body: {
+      prompt: normalizedPrompt,
+      sessionId: sessionId.value || 'demo',
+    },
+  })
+
+  await postMessage({
+    content: response.data.response,
+    messageType: 'gm_narrative',
+    senderType: 'gm',
+    aiGenerated: true,
+    metadata: {
+      prompt: normalizedPrompt,
+      isMock: response.data.isMock,
+    },
+  })
+}
+
+async function sendChatMessage() {
+  if (!canParticipateInSession.value) {
+    alert('Join the session before sending messages.')
+    return
+  }
+
+  if (!chatInput.value.trim() || sendingMessage.value) return
+
+  try {
+    sendingMessage.value = true
+    const playerPrompt = chatInput.value.trim()
+    await postMessage({
+      content: playerPrompt,
+      messageType: 'chat',
+      senderType: 'player',
+      characterId: selectedCharacterId.value || undefined,
+    })
+    chatInput.value = ''
+    await requestAiResponse(playerPrompt)
   } catch (error) {
     console.error('Failed to send chat message:', error)
     alert(error.data?.message || error.message || 'Failed to send message')
@@ -356,6 +560,11 @@ async function sendChatMessage() {
 }
 
 async function performAction(action) {
+  if (!canParticipateInSession.value) {
+    alert('Join the session before performing actions.')
+    return
+  }
+
   const actions = {
     move: 'You move carefully forward.',
     attack: 'You prepare an attack stance.',
@@ -384,40 +593,8 @@ async function performAction(action) {
 
 async function askAI() {
   try {
-    if (!aiConfigured.value) {
-      alert('AI Game Master is not configured. Set OPENROUTER_API_KEY in .env and restart the app.')
-      return
-    }
-
-    const playerPrompt = chatInput.value.trim() || 'What happens next in our adventure?'
-
-    if (chatInput.value.trim()) {
-      await postMessage({
-        content: playerPrompt,
-        messageType: 'chat',
-        senderType: 'player',
-        characterId: selectedCharacterId.value || undefined,
-      })
-      chatInput.value = ''
-    }
-
-    const response = await $fetch('/api/ai/generate', {
-      method: 'POST',
-      body: {
-        prompt: playerPrompt,
-        sessionId: sessionId.value || 'demo',
-      },
-    })
-
-    await postMessage({
-      content: response.data.response,
-      messageType: 'gm_narrative',
-      senderType: 'gm',
-      aiGenerated: true,
-      metadata: {
-        prompt: playerPrompt,
-        isMock: response.data.isMock,
-      },
+    await requestAiResponse(chatInput.value, {
+      postPlayerPrompt: Boolean(chatInput.value.trim()),
     })
   } catch (error) {
     console.error('AI request failed:', error)
