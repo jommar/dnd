@@ -11,7 +11,7 @@
             <p class="mt-1 text-sm text-gray-400">Expanded conversation view for tabletop and tablet play.</p>
           </div>
           <button
-            @click="chatModalOpen = false"
+            @click="chatModalOpen = false; scrollChatToBottom()"
             class="rounded bg-gray-800 px-3 py-2 text-sm text-gray-300 transition hover:bg-gray-700"
             title="Minimize chat"
             aria-label="Minimize chat"
@@ -340,7 +340,7 @@
           <div class="mb-4 flex items-center justify-between gap-3">
             <h3 class="text-xl font-bold text-white">Game Chat</h3>
             <button
-              @click="chatModalOpen = true"
+              @click="chatModalOpen = true; scrollChatToBottom()"
               class="rounded bg-gray-700 px-3 py-2 text-sm text-white transition hover:bg-gray-600"
               title="Maximize chat"
               aria-label="Maximize chat"
