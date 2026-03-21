@@ -190,7 +190,7 @@ function suggestDocUpdates(stagedFiles, commitMessage) {
       suggestions.push('🔧 Update TECHNICAL_SPEC.md with API/database changes');
     }
     
-    if (commitScope === 'setup' || commitScope === 'docker' || file => file.includes('docker') || file.includes('.env')) {
+    if (commitScope === 'setup' || commitScope === 'docker' || stagedFiles.some(file => file.includes('docker')) || stagedFiles.some(file => file.includes('.env'))) {
       suggestions.push('⚙️ Update SETUP_GUIDE.md with environment/setup changes');
     }
     

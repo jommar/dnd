@@ -1,5 +1,5 @@
 // Game Session API routes
-import db from '../../../lib/db.js';
+import db from '~/lib/db.js';
 import { requireAuth, optionalAuth } from '../../middleware/auth.js';
 
 // GET /api/sessions - List available sessions (public) + user's sessions

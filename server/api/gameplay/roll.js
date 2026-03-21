@@ -1,5 +1,5 @@
 // Dice rolling endpoint
-import db from '../../../lib/db.js';
+import db from '~/lib/db.js';
 import { requireAuth } from '../../middleware/auth.js';
 
 export default defineEventHandler(async (event) => {

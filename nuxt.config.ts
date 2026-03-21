@@ -44,7 +44,7 @@ export default defineNuxtConfig({
     openrouterApiKey: process.env.OPENROUTER_API_KEY,
     openrouterBaseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
     aiModel: process.env.AI_MODEL || 'openai/gpt-4-turbo-preview',
-    aiMaxTokens: parseInt(process.env.AI_MAX_TOKENS) || 4000,
+    aiMaxTokens: process.env.AI_MAX_TOKENS ? parseInt(process.env.AI_MAX_TOKENS) : 4000,
     redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   },
 
@@ -76,7 +76,7 @@ export default defineNuxtConfig({
         httpOnly: true,
         secure: process.env.SESSION_COOKIE_SECURE === 'true',
         sameSite: 'lax',
-        maxAge: parseInt(process.env.SESSION_MAX_AGE) || 86400,
+        maxAge: process.env.SESSION_MAX_AGE ? parseInt(process.env.SESSION_MAX_AGE) : 86400,
       },
     },
     storage: {
@@ -84,16 +84,10 @@ export default defineNuxtConfig({
       options: {
         url: process.env.REDIS_URL || 'redis://localhost:6379',
         password: process.env.REDIS_PASSWORD,
-        db: parseInt(process.env.REDIS_DB) || 0,
+        db: process.env.REDIS_DB ? parseInt(process.env.REDIS_DB) : 0,
         keyPrefix: process.env.REDIS_KEY_PREFIX || 'dnd:',
       },
     },
-  },
-
-  // Server API routes
-  serverAPI: {
-    enabled: true,
-    prefix: '/api',
   },
 
   // Route rules for middleware
@@ -109,8 +103,8 @@ export default defineNuxtConfig({
   vite: {
     resolve: {
       alias: {
-        '~': '/',
-        '@': '/',
+        '~': '/mnt/ai/dnd',
+        '@': '/mnt/ai/dnd',
       },
     },
   },
@@ -130,11 +124,5 @@ export default defineNuxtConfig({
   nitro: {
     preset: 'node-server',
     serveStatic: true,
-    devProxy: {
-      '/api': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-    },
   },
 });
