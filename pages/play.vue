@@ -61,7 +61,42 @@
                         {{ deletingMessageId === message.id ? '...' : '🗑' }}
                       </button>
                     </div>
-                    <p class="whitespace-pre-wrap text-sm leading-6" :class="getMessageTextClass(message)">{{ message.text }}</p>
+                    <div
+                      v-if="getAiDirective(message)"
+                      class="mb-3 rounded-xl border px-3 py-2"
+                      :class="getAiDirective(message)?.type === 'roll'
+                        ? 'border-amber-400/40 bg-amber-500/10'
+                        : 'border-emerald-400/30 bg-emerald-500/10'"
+                    >
+                      <div class="flex items-start justify-between gap-3">
+                        <div>
+                          <div
+                            class="text-xs font-semibold uppercase tracking-wide"
+                            :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-200' : 'text-emerald-200'"
+                          >
+                            {{ getAiDirective(message)?.type === 'roll' ? 'Roll Required' : 'No Roll' }}
+                          </div>
+                          <p class="mt-1 text-sm font-medium" :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-50' : 'text-emerald-50'">
+                            {{ getAiDirective(message)?.summary }}
+                          </p>
+                        </div>
+                        <button
+                          v-if="canRunSuggestedRoll(message)"
+                          @click="executeSuggestedRoll(message)"
+                          :disabled="rollingMessageId === message.id || !canParticipateInSession"
+                          class="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {{ rollingMessageId === message.id ? 'Rolling...' : `Roll ${getAiDirective(message)?.notation}` }}
+                        </button>
+                      </div>
+                    </div>
+                    <p
+                      v-if="getMessageDisplayText(message)"
+                      class="whitespace-pre-wrap text-sm leading-6"
+                      :class="getMessageTextClass(message)"
+                    >
+                      {{ getMessageDisplayText(message) }}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -321,11 +356,46 @@
                     class="rounded bg-gray-900/40 px-2 py-1 text-sm text-gray-300 transition hover:bg-red-900/40 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-60"
                     :title="deletingMessageId === message.id ? 'Deleting message' : 'Delete message'"
                     aria-label="Delete message"
-                  >
-                    {{ deletingMessageId === message.id ? '...' : '🗑' }}
+                >
+                  {{ deletingMessageId === message.id ? '...' : '🗑' }}
                   </button>
                 </div>
-                <p class="whitespace-pre-wrap text-sm leading-6" :class="getMessageTextClass(message)">{{ message.text }}</p>
+                <div
+                  v-if="getAiDirective(message)"
+                  class="mb-3 rounded-xl border px-3 py-2"
+                  :class="getAiDirective(message)?.type === 'roll'
+                    ? 'border-amber-400/40 bg-amber-500/10'
+                    : 'border-emerald-400/30 bg-emerald-500/10'"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div
+                        class="text-xs font-semibold uppercase tracking-wide"
+                        :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-200' : 'text-emerald-200'"
+                      >
+                        {{ getAiDirective(message)?.type === 'roll' ? 'Roll Required' : 'No Roll' }}
+                      </div>
+                      <p class="mt-1 text-sm font-medium" :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-50' : 'text-emerald-50'">
+                        {{ getAiDirective(message)?.summary }}
+                      </p>
+                    </div>
+                    <button
+                      v-if="canRunSuggestedRoll(message)"
+                      @click="executeSuggestedRoll(message)"
+                      :disabled="rollingMessageId === message.id || !canParticipateInSession"
+                      class="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {{ rollingMessageId === message.id ? 'Rolling...' : `Roll ${getAiDirective(message)?.notation}` }}
+                    </button>
+                  </div>
+                </div>
+                <p
+                  v-if="getMessageDisplayText(message)"
+                  class="whitespace-pre-wrap text-sm leading-6"
+                  :class="getMessageTextClass(message)"
+                >
+                  {{ getMessageDisplayText(message) }}
+                </p>
               </div>
             </div>
           </div>
@@ -507,6 +577,7 @@ const messagesLoading = ref(false)
 const sendingMessage = ref(false)
 const aiStreaming = ref(false)
 const deletingMessageId = ref('')
+const rollingMessageId = ref('')
 const joiningSession = ref(false)
 const sessionAccessChecked = ref(false)
 const sessionLoadFailed = ref(false)
@@ -527,7 +598,14 @@ const hasPendingPlayerMessages = computed(() => {
       return false
     }
 
-    if (message.senderType === 'player' && (message.messageType === 'chat' || message.messageType === 'action')) {
+    if (
+      message.senderType === 'player' &&
+      (
+        message.messageType === 'chat' ||
+        message.messageType === 'action' ||
+        message.messageType === 'dice_roll'
+      )
+    ) {
       return true
     }
   }
@@ -580,6 +658,7 @@ const classOptions = [
   'Sorcerer',
   'Warlock',
 ]
+const QUICK_ROLL_OPTIONS = ['1d20', '2d6', '3d6', '4d6', '1d100', '1d12']
 const PLAYER_MESSAGE_STYLES = [
   {
     bubble: 'bg-sky-600/90 border border-sky-400/40',
@@ -968,6 +1047,64 @@ function getMessageTextClass(message) {
   return 'text-gray-200'
 }
 
+function parseAiDirective(text) {
+  if (typeof text !== 'string') return null
+
+  const normalized = text.trim()
+  if (!normalized) return null
+
+  const rollMatch = normalized.match(/^ROLL REQUIRED:\s*(.+)$/is)
+  if (rollMatch) {
+    const remainder = rollMatch[1].trim()
+    const [summaryLine, ...bodyLines] = remainder.split('\n')
+    const summary = summaryLine.trim()
+    const notation = QUICK_ROLL_OPTIONS.find(option => new RegExp(`\\b${option}\\b`, 'i').test(summary))
+    return {
+      type: 'roll',
+      summary,
+      notation: notation || '',
+      body: bodyLines.join('\n').trim(),
+    }
+  }
+
+  const noRollMatch = normalized.match(/^NO ROLL:\s*(.+)$/is)
+  if (noRollMatch) {
+    const remainder = noRollMatch[1].trim()
+    const [summaryLine, ...bodyLines] = remainder.split('\n')
+    return {
+      type: 'no-roll',
+      summary: summaryLine.trim(),
+      notation: '',
+      body: bodyLines.join('\n').trim(),
+    }
+  }
+
+  return null
+}
+
+function getAiDirective(message) {
+  if (!isAiMessage(message)) return null
+  return parseAiDirective(message.text)
+}
+
+function getMessageDisplayText(message) {
+  const directive = getAiDirective(message)
+  if (!directive) {
+    return message.text
+  }
+
+  if (directive.type === 'roll') {
+    return directive.body
+  }
+
+  return directive.body
+}
+
+function canRunSuggestedRoll(message) {
+  const directive = getAiDirective(message)
+  return Boolean(directive?.type === 'roll' && directive.notation)
+}
+
 function scrollChatToBottom() {
   setTimeout(() => {
     const containers = [inlineChatContainer.value, modalChatContainer.value].filter(Boolean)
@@ -1052,6 +1189,54 @@ async function postMessage(payload) {
   scrollChatToBottom()
 
   return message
+}
+
+async function executeSuggestedRoll(message) {
+  const directive = getAiDirective(message)
+  if (!directive?.notation || rollingMessageId.value || !canParticipateInSession.value) {
+    return
+  }
+
+  try {
+    rollingMessageId.value = message.id
+    const rollResponse = await $fetch('/api/gameplay/roll', {
+      method: 'POST',
+      body: {
+        notation: directive.notation,
+        sessionId: sessionId.value || undefined,
+        characterId: selectedCharacterId.value || undefined,
+        reason: directive.summary,
+      },
+    })
+
+    const roll = rollResponse.data
+    const rollDetails = [
+      `${getPlayerSenderName()} rolls ${roll.notation}`,
+      `for ${directive.summary}.`,
+      `Result: ${roll.total}`,
+      `([${roll.results.join(', ')}${roll.modifier ? `${roll.modifier > 0 ? ' +' : ' '}${roll.modifier}` : ''}]).`,
+    ].join(' ')
+
+    await postMessage({
+      content: rollDetails,
+      messageType: 'dice_roll',
+      senderType: 'player',
+      characterId: selectedCharacterId.value || undefined,
+      metadata: {
+        notation: roll.notation,
+        total: roll.total,
+        results: roll.results,
+        modifier: roll.modifier,
+        reason: directive.summary,
+        sourceMessageId: message.id,
+      },
+    })
+  } catch (error) {
+    console.error('Failed to execute suggested roll:', error)
+    alert(error.data?.message || error.message || 'Failed to roll dice')
+  } finally {
+    rollingMessageId.value = ''
+  }
 }
 
 async function streamAiResponse(playerPrompt) {

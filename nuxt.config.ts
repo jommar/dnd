@@ -128,6 +128,7 @@ export default defineNuxtConfig({
 
   // Experimental features
   experimental: {
+    appManifest: false,
     payloadExtraction: false,
     componentIslands: true,
   },

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import db from '~/lib/db.js';
 import { requireAuth } from '../../../middleware/auth.js';
+import { fetchOrderedMessages } from '~/lib/messages.js';
 
 const messageTypes = new Set(['chat', 'action', 'dice_roll', 'system', 'gm_narrative']);
 const senderTypes = new Set(['player', 'gm', 'system']);
@@ -111,17 +112,11 @@ export default defineEventHandler(async (event) => {
 
     if (method === 'GET') {
       const { limit = 100 } = getQuery(event);
-      const messages = await db('game_messages')
-        .select(
-          'game_messages.*',
-          'characters.name as character_name',
-          'users.display_name as sender_name'
-        )
-        .leftJoin('characters', 'game_messages.character_id', 'characters.id')
-        .leftJoin('users', 'game_messages.sender_id', 'users.id')
-        .where('game_messages.session_id', sessionId)
-        .orderBy('game_messages.created_at', 'asc')
-        .limit(Math.min(parseInt(limit, 10) || 100, 200));
+      const normalizedLimit = Math.min(parseInt(limit, 10) || 100, 200);
+      const messages = await fetchOrderedMessages(sessionId, {
+        order: 'asc',
+        limit: normalizedLimit,
+      });
 
       return {
         success: true,

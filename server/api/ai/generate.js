@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import db from '~/lib/db.js';
 import { createEventStream } from 'h3';
 import { requireAuth } from '../../middleware/auth.js';
+import { fetchOrderedMessages } from '~/lib/messages.js';
 
 const encoder = new TextEncoder();
 const AVAILABLE_DICE_OPTIONS = ['1d20', '2d6', '3d6', '4d6', '1d100', '1d12'];
@@ -207,20 +208,10 @@ async function getSessionContext(sessionId, userId) {
     .where('session_players.session_id', sessionId)
     .orderBy('session_players.joined_at', 'asc');
 
-  const recentMessages = await db('game_messages')
-    .select(
-      'game_messages.sender_type',
-      'game_messages.message_type',
-      'game_messages.content',
-      'game_messages.metadata',
-      'characters.name as character_name',
-      'users.display_name as sender_name'
-    )
-    .leftJoin('characters', 'game_messages.character_id', 'characters.id')
-    .leftJoin('users', 'game_messages.sender_id', 'users.id')
-    .where('game_messages.session_id', sessionId)
-    .orderBy('game_messages.created_at', 'desc')
-    .limit(20);
+  const recentMessages = await fetchOrderedMessages(sessionId, {
+    order: 'desc',
+    limit: 20,
+  });
 
   return {
     session,
@@ -541,11 +532,12 @@ function buildChatMessages({ prompt, context, sessionContext }) {
     {
       title: 'Roll Handling',
       content: [
-        'Use short roll calls such as "Roll 1d20 + Dexterity", "Make a Strength check", or "Roll initiative".',
+        'Use short roll calls such as "Roll 1d20 for Stealth", "Roll 2d6 for damage", or "Roll 1d100 for chaos".',
         'Do not invent, simulate, or assume the roll result unless the transcript already contains it.',
         'After asking for a roll, stop at the setup and wait for the player response instead of narrating the final success or failure.',
         `Only ask for these visible quick-roll options unless the app explicitly adds more: ${AVAILABLE_DICE_OPTIONS.join(', ')}.`,
         'Do not ask for dice that are not visibly available in the current roller buttons.',
+        'When asking for a roll, include one visible quick-roll option verbatim in the first line so the UI can trigger it directly.',
       ].join('\n'),
     },
     {
@@ -554,6 +546,7 @@ function buildChatMessages({ prompt, context, sessionContext }) {
         'Always begin the first line of your response with exactly one of these markers:',
         'ROLL REQUIRED: <short roll instruction>',
         'NO ROLL: <short outcome summary>',
+        'If you use ROLL REQUIRED, the first line must name exactly one visible quick-roll option such as 1d20 or 2d6.',
         'If a roll is required, the rest of the response should briefly explain the situation and then stop for the player result.',
         'If no roll is required, the rest of the response should narrate the immediate outcome and end with the next choice or hook.',
         'Do not omit the marker and do not use any other prefix.',
@@ -573,6 +566,8 @@ function buildChatMessages({ prompt, context, sessionContext }) {
       content: [
         'Be immersive, concise, and actionable.',
         'Prefer 1 to 3 short paragraphs unless the situation truly needs more.',
+        'Do not use Markdown formatting such as numbered lists, bullet lists, bold markers, italics markers, or headings.',
+        'Write in plain chat-ready text only.',
         'Avoid disclaimers, meta commentary, or explaining that you are an AI.',
       ].join('\n'),
     },
