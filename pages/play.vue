@@ -61,32 +61,57 @@
                         {{ deletingMessageId === message.id ? '...' : '🗑' }}
                       </button>
                     </div>
-                    <div
-                      v-if="getAiDirective(message)"
-                      class="mb-3 rounded-xl border px-3 py-2"
-                      :class="getAiDirective(message)?.type === 'roll'
-                        ? 'border-amber-400/40 bg-amber-500/10'
-                        : 'border-emerald-400/30 bg-emerald-500/10'"
-                    >
-                      <div class="flex items-start justify-between gap-3">
-                        <div>
-                          <div
-                            class="text-xs font-semibold uppercase tracking-wide"
-                            :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-200' : 'text-emerald-200'"
-                          >
-                            {{ getAiDirective(message)?.type === 'roll' ? 'Roll Required' : 'No Roll' }}
-                          </div>
-                          <p class="mt-1 text-sm font-medium" :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-50' : 'text-emerald-50'">
-                            {{ getAiDirective(message)?.summary }}
-                          </p>
+                  <div
+                    v-if="getAiDirective(message)"
+                    class="mb-3 rounded-xl border px-3 py-2"
+                    :class="getAiDirective(message)?.type === 'roll'
+                      ? 'border-amber-400/40 bg-amber-500/10'
+                      : 'border-emerald-400/30 bg-emerald-500/10'"
+                  >
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <div
+                          class="text-xs font-semibold uppercase tracking-wide"
+                          :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-200' : 'text-emerald-200'"
+                        >
+                          {{ getAiDirective(message)?.type === 'roll' ? 'Roll Required' : 'No Roll' }}
                         </div>
+                        <p class="mt-1 text-sm font-medium" :class="getAiDirective(message)?.type === 'roll' ? 'text-amber-50' : 'text-emerald-50'">
+                          {{ getAiDirective(message)?.summary }}
+                        </p>
+                      </div>
                         <button
                           v-if="canRunSuggestedRoll(message)"
                           @click="executeSuggestedRoll(message)"
-                          :disabled="rollingMessageId === message.id || !canParticipateInSession"
+                          :disabled="rollingMessageId === message.id || !canParticipateInSession || isStreamingAiMessage(message)"
                           class="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {{ rollingMessageId === message.id ? 'Rolling...' : `Roll ${getAiDirective(message)?.notation}` }}
+                        </button>
+                    </div>
+                    <p
+                      v-if="getAiDirective(message)?.body"
+                      class="mt-3 text-sm leading-6 text-gray-200"
+                    >
+                      {{ getAiDirective(message)?.body }}
+                    </p>
+                  </div>
+                    <div
+                      v-if="hasAiOptions(message)"
+                      class="mb-3 rounded-xl border border-gray-700 bg-gray-950/30 p-3"
+                    >
+                      <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                        Choose an option
+                      </div>
+                      <div class="mt-2 space-y-2">
+                        <button
+                          v-for="option in getAiOptions(message)"
+                          :key="option.id"
+                          @click="chooseAiOption(message, option)"
+                          :disabled="selectingOptionMessageId === message.id || !canParticipateInSession || isStreamingAiMessage(message)"
+                          class="w-full rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-sm font-semibold text-white transition hover:border-gray-400 hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {{ option.text }}
                         </button>
                       </div>
                     </div>
@@ -330,21 +355,21 @@
             Player messages stay in chat until the session GM decides to trigger the AI response.
           </div>
           <div ref="inlineChatContainer" class="chat-messages mb-4 space-y-3 min-h-[28rem] max-h-[40rem] overflow-y-auto rounded-xl bg-gray-900/80 p-4">
-            <div
-              v-for="message in chatMessages"
-              :key="message.id"
-              :class="[
-                'flex',
-                getMessageAlignment(message)
-              ]"
-            >
-              <div
-                :class="[
-                  'max-w-[85%] rounded-2xl px-4 py-3 shadow-sm',
-                  getMessageBubbleClass(message)
-                ]"
-              >
-                <div class="mb-1 flex items-center justify-between gap-3">
+                <div
+                  v-for="message in chatMessages"
+                  :key="message.id"
+                  :class="[
+                    'flex',
+                    getMessageAlignment(message)
+                  ]"
+                >
+                  <div
+                    :class="[
+                      'max-w-[85%] rounded-2xl px-4 py-3 shadow-sm',
+                      getMessageBubbleClass(message)
+                    ]"
+                  >
+                    <div class="mb-1 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
                     <span class="text-sm font-bold" :class="getMessageSenderClass(message)">{{ message.sender }}</span>
                     <span class="text-xs text-gray-400">{{ message.time }}</span>
@@ -359,14 +384,14 @@
                 >
                   {{ deletingMessageId === message.id ? '...' : '🗑' }}
                   </button>
-                </div>
-                <div
-                  v-if="getAiDirective(message)"
-                  class="mb-3 rounded-xl border px-3 py-2"
-                  :class="getAiDirective(message)?.type === 'roll'
-                    ? 'border-amber-400/40 bg-amber-500/10'
-                    : 'border-emerald-400/30 bg-emerald-500/10'"
-                >
+                    </div>
+                    <div
+                      v-if="getAiDirective(message)"
+                      class="mb-3 rounded-xl border px-3 py-2"
+                      :class="getAiDirective(message)?.type === 'roll'
+                        ? 'border-amber-400/40 bg-amber-500/10'
+                        : 'border-emerald-400/30 bg-emerald-500/10'"
+                    >
                   <div class="flex items-start justify-between gap-3">
                     <div>
                       <div
@@ -388,14 +413,33 @@
                       {{ rollingMessageId === message.id ? 'Rolling...' : `Roll ${getAiDirective(message)?.notation}` }}
                     </button>
                   </div>
-                </div>
-                <p
-                  v-if="getMessageDisplayText(message)"
-                  class="whitespace-pre-wrap text-sm leading-6"
-                  :class="getMessageTextClass(message)"
-                >
-                  {{ getMessageDisplayText(message) }}
-                </p>
+                    </div>
+                    <div
+                      v-if="hasAiOptions(message)"
+                      class="mb-3 rounded-xl border border-gray-700 bg-gray-900/30 p-3"
+                    >
+                      <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                        Choose an option
+                      </div>
+                      <div class="mt-2 space-y-2">
+                        <button
+                          v-for="option in getAiOptions(message)"
+                          :key="option.id"
+                          @click="chooseAiOption(message, option)"
+                          :disabled="selectingOptionMessageId === message.id || !canParticipateInSession"
+                          class="w-full rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-sm font-semibold text-white transition hover:border-gray-400 hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {{ option.text }}
+                        </button>
+                      </div>
+                    </div>
+                    <p
+                      v-if="getMessageDisplayText(message)"
+                      class="whitespace-pre-wrap text-sm leading-6"
+                      :class="getMessageTextClass(message)"
+                    >
+                      {{ getMessageDisplayText(message) }}
+                    </p>
               </div>
             </div>
           </div>
@@ -578,10 +622,12 @@ const sendingMessage = ref(false)
 const aiStreaming = ref(false)
 const deletingMessageId = ref('')
 const rollingMessageId = ref('')
+const selectingOptionMessageId = ref('')
 const joiningSession = ref(false)
 const sessionAccessChecked = ref(false)
 const sessionLoadFailed = ref(false)
 const attemptedStoredJoin = ref(false)
+const cleanedTextCache = ref({})
 const sessionId = computed(() => {
   const value = route.query.session
   return typeof value === 'string' ? value : ''
@@ -843,7 +889,66 @@ async function loadMessages(showLoading = true, { autoScroll = false } = {}) {
     }
 
     const response = await $fetch(`/api/sessions/${sessionId.value}/messages`)
-    chatMessages.value = response.data || []
+    const newMessages = response.data || []
+    
+    // Check if we have any completed AI messages (no streaming flag)
+    const hasCompletedAiMessages = newMessages.some(msg => 
+      isAiMessage(msg) && !msg.metadata?.streaming
+    )
+    
+    // Filter new messages: if we have completed AI messages, exclude streaming AI messages
+    const filteredNewMessages = hasCompletedAiMessages 
+      ? newMessages.filter(msg => !(isAiMessage(msg) && isStreamingAiMessage(msg)))
+      : newMessages
+    
+    // Merge new messages with existing messages to avoid duplicates
+    // Create a map of existing messages by ID for quick lookup
+    const existingMessagesMap = new Map()
+    chatMessages.value.forEach(msg => {
+      if (msg.id) {
+        existingMessagesMap.set(msg.id, msg)
+      }
+    })
+    
+    // Merge messages: update existing ones, add new ones
+    const mergedMessages = []
+    const seenIds = new Set()
+    
+    // First, add all filtered new messages (these are the most up-to-date from server)
+    for (const newMsg of filteredNewMessages) {
+      if (newMsg.id && !seenIds.has(newMsg.id)) {
+        mergedMessages.push(newMsg)
+        seenIds.add(newMsg.id)
+      }
+    }
+    
+    // Then add any existing messages that weren't in the new data
+    // BUT: if we have completed AI messages, exclude any streaming AI messages
+    for (const existingMsg of chatMessages.value) {
+      if (existingMsg.id && !seenIds.has(existingMsg.id)) {
+        // Skip streaming AI messages if we have completed AI messages
+        if (hasCompletedAiMessages && isAiMessage(existingMsg) && isStreamingAiMessage(existingMsg)) {
+          continue
+        }
+        mergedMessages.push(existingMsg)
+        seenIds.add(existingMsg.id)
+      }
+    }
+    
+    // Sort by timestamp or ID to maintain order
+    mergedMessages.sort((a, b) => {
+      // Try to sort by timestamp if available
+      if (a.created_at && b.created_at) {
+        return new Date(a.created_at) - new Date(b.created_at)
+      }
+      // Fall back to ID comparison
+      if (a.id && b.id) {
+        return a.id.localeCompare(b.id)
+      }
+      return 0
+    })
+    
+    chatMessages.value = mergedMessages
     if (autoScroll) {
       scrollChatToBottom()
     }
@@ -1018,6 +1123,10 @@ function isHumanMessage(message) {
   return message.senderType === 'player'
 }
 
+function isStreamingAiMessage(message) {
+  return Boolean(message.metadata?.streaming)
+}
+
 function getMessageAlignment(message) {
   if (isHumanMessage(message)) return 'justify-end'
   return 'justify-start'
@@ -1029,6 +1138,9 @@ function getMessageBubbleClass(message) {
   }
 
   if (isAiMessage(message)) {
+    if (isStreamingAiMessage(message)) {
+      return 'bg-amber-900/80 border border-amber-500/40 shadow-xl'
+    }
     return 'bg-emerald-900/70 border border-emerald-500/30'
   }
 
@@ -1037,13 +1149,13 @@ function getMessageBubbleClass(message) {
 
 function getMessageSenderClass(message) {
   if (isHumanMessage(message)) return getPlayerMessageStyle(message).sender
-  if (isAiMessage(message)) return 'text-emerald-200'
+  if (isAiMessage(message)) return isStreamingAiMessage(message) ? 'text-amber-200' : 'text-emerald-200'
   return 'text-white'
 }
 
 function getMessageTextClass(message) {
   if (isHumanMessage(message)) return getPlayerMessageStyle(message).text
-  if (isAiMessage(message)) return 'text-emerald-50'
+  if (isAiMessage(message)) return isStreamingAiMessage(message) ? 'text-amber-50' : 'text-emerald-50'
   return 'text-gray-200'
 }
 
@@ -1082,22 +1194,181 @@ function parseAiDirective(text) {
   return null
 }
 
+const OPTION_LINE_REGEX = /^(?:Option\s*\d+[:\.\)]|[0-9]+[\.\)]|[A-Z][\)\.])\s*(.+)$/i
+const JSON_BLOCK_REGEX = /\r?\n---JSON---\r?\n/
+
+function parseAiOptionsFromText(text, messageId) {
+  if (!text) return []
+
+  const matches = []
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  for (const line of lines) {
+    const match = line.match(OPTION_LINE_REGEX)
+    if (match && match[1]) {
+      const trimmed = match[1].trim()
+      if (trimmed) matches.push(trimmed)
+    }
+  }
+
+  if (matches.length < 2) {
+    return []
+  }
+
+  return matches.map((optionText, index) => ({
+    id: `${messageId}-choice-${index}`,
+    text: optionText,
+  }))
+}
+
+function removeOptionsFromText(text) {
+  if (!text) return text
+  
+  const lines = text.split(/\r?\n/)
+  const filteredLines = []
+  
+  for (const line of lines) {
+    const trimmedLine = line.trim()
+    if (!trimmedLine) {
+      filteredLines.push(line)
+      continue
+    }
+    
+    const match = trimmedLine.match(OPTION_LINE_REGEX)
+    if (!match) {
+      filteredLines.push(line)
+    }
+  }
+  
+  return filteredLines.join('\n').trim()
+}
+
+function stripJsonPayload(text) {
+  if (!text) return ''
+  const match = text.match(JSON_BLOCK_REGEX)
+  if (match && match.index != null) {
+    return text.slice(0, match.index).trim()
+  }
+  return text.trim()
+}
+
+function getStructuredDirective(message) {
+  const structured = message.metadata?.structured
+  if (!structured) return null
+
+  if (structured.needsRoll) {
+    return {
+      type: 'roll',
+      summary: structured.rollInstruction || '',
+      notation: QUICK_ROLL_OPTIONS.find(option => structured.rollInstruction?.includes(option)) || '',
+      body: structured.narration || '',
+    }
+  }
+
+  if (structured.narration) {
+    return {
+      type: 'no-roll',
+      summary: summarizeNarration(structured.narration) || 'No roll required',
+      notation: '',
+      body: structured.narration,
+    }
+  }
+
+  return null
+}
+
+function summarizeNarration(narration) {
+  if (!narration) return ''
+  const trimmed = narration.trim()
+  const nextLineIndex = trimmed.indexOf('\n')
+  if (nextLineIndex === -1) {
+    return trimmed
+  }
+  return trimmed.slice(0, nextLineIndex).trim()
+}
+
 function getAiDirective(message) {
   if (!isAiMessage(message)) return null
-  return parseAiDirective(message.text)
+  return getStructuredDirective(message) || parseAiDirective(message.text)
+}
+
+function hasStructuredNarration(message) {
+  return Boolean(message.metadata?.structured?.narration)
 }
 
 function getMessageDisplayText(message) {
-  const directive = getAiDirective(message)
-  if (!directive) {
-    return message.text
+  const structured = message.metadata?.structured
+  if (structured?.narration) {
+    // If we have a directive with a body that will be displayed separately,
+    // return empty string to avoid duplicate text
+    const directive = getAiDirective(message)
+    if (directive && directive.body) {
+      // The directive body will be shown in the directive card
+      // Don't show the same text in the main message area
+      return ''
+    }
+    
+    // Remove option lines from structured narration if we're showing options as buttons
+    if (hasAiOptions(message)) {
+      return removeOptionsFromText(structured.narration)
+    }
+    return structured.narration
   }
 
-  if (directive.type === 'roll') {
+  const directive = getAiDirective(message)
+  if (directive && directive.body) {
+    // Remove option lines from directive body if we're showing options as buttons
+    if (hasAiOptions(message)) {
+      return removeOptionsFromText(directive.body)
+    }
     return directive.body
   }
 
-  return directive.body
+  const text = stripJsonPayload(message.text) || message.text
+  
+  // Check cache first
+  if (cleanedTextCache.value[message.id]) {
+    return cleanedTextCache.value[message.id]
+  }
+  
+  // Remove option lines from text if we're showing options as buttons
+  if (hasAiOptions(message)) {
+    const cleanedText = removeOptionsFromText(text)
+    // Store in cache for future use
+    cleanedTextCache.value[message.id] = cleanedText
+    return cleanedText
+  }
+  
+  return text
+}
+
+function getStructuredOptions(message) {
+  const structured = message.metadata?.structured
+  if (structured?.options && structured.options.length >= 2) {
+    return structured.options.map((text, index) => ({
+      id: `${message.id}-structured-${index}`,
+      text,
+    }))
+  }
+  return []
+}
+
+function getAiOptions(message) {
+  if (!isAiMessage(message)) return []
+  // Use the original message text, not getMessageDisplayText to avoid circular dependency
+  const bodyText = message.text || ''
+  const structuredChoices = getStructuredOptions(message)
+  if (structuredChoices.length) {
+    return structuredChoices
+  }
+  return parseAiOptionsFromText(bodyText, message.id)
+}
+
+function hasAiOptions(message) {
+  // Don't show options while the AI message is still streaming
+  if (isStreamingAiMessage(message)) {
+    return false
+  }
+  return getAiOptions(message).length > 0
 }
 
 function canRunSuggestedRoll(message) {
@@ -1236,6 +1507,30 @@ async function executeSuggestedRoll(message) {
     alert(error.data?.message || error.message || 'Failed to roll dice')
   } finally {
     rollingMessageId.value = ''
+  }
+}
+
+async function chooseAiOption(message, option) {
+  if (!option?.text || selectingOptionMessageId.value || !canParticipateInSession.value) {
+    return
+  }
+
+  try {
+    selectingOptionMessageId.value = message.id
+    await postMessage({
+      content: option.text,
+      messageType: 'chat',
+      senderType: 'player',
+      characterId: selectedCharacterId.value || undefined,
+      metadata: {
+        sourceMessageId: message.id,
+      },
+    })
+  } catch (error) {
+    console.error('Failed to post AI option:', error)
+    alert(error.data?.message || error.message || 'Failed to send the chosen option')
+  } finally {
+    selectingOptionMessageId.value = ''
   }
 }
 

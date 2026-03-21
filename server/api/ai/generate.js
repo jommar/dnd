@@ -97,6 +97,43 @@ function extractChunkText(chunk, accumulatedText) {
   return '';
 }
 
+const JSON_BLOCK_REGEX = /\r?\n---JSON---\r?\n/;
+const ALT_JSON_BLOCK_REGEX = /\r?\n-{3,}\r?\n(?:```json\r?\n)?/;
+
+function extractStructuredPayload(fullText) {
+  if (!fullText) {
+    return { narration: '', structured: null };
+  }
+
+  let match = fullText.match(JSON_BLOCK_REGEX);
+  if (!match || match.index == null) {
+    match = fullText.match(ALT_JSON_BLOCK_REGEX);
+  }
+
+  if (!match || match.index == null) {
+    return {
+      narration: fullText.trim(),
+      structured: null,
+    };
+  }
+
+  const narrative = fullText.slice(0, match.index).trim();
+  let jsonText = fullText.slice(match.index + match[0].length).trim();
+
+  if (!jsonText) {
+    return { narration: narrative, structured: null };
+  }
+
+  jsonText = jsonText.replace(/\r?\n```$/, '').trim();
+
+  try {
+    const structured = JSON.parse(jsonText);
+    return { narration: narrative, structured };
+  } catch {
+    return { narration: narrative, structured: null };
+  }
+}
+
 function formatCharacterSummary(character) {
   if (!character) {
     return '';
@@ -228,6 +265,9 @@ function createProviderRequestBody({ runtimeConfig, messages, stream = false }) 
     max_tokens: runtimeConfig.aiMaxTokens,
     temperature: 0.7,
     stream,
+    response_format: stream
+      ? undefined
+      : { type: 'json_object' },
   };
 }
 
@@ -319,7 +359,14 @@ async function createStreamingAiMessage({ sessionId, prompt }) {
   return messageId;
 }
 
-async function updateStreamingAiMessage(messageId, { content, prompt, model, usage, streaming }) {
+async function updateStreamingAiMessage(messageId, {
+  content,
+  prompt,
+  model,
+  usage,
+  streaming,
+  structured = null,
+}) {
   if (!messageId) {
     return;
   }
@@ -334,6 +381,7 @@ async function updateStreamingAiMessage(messageId, { content, prompt, model, usa
         streaming,
         model,
         usage,
+        structured,
       }),
     });
 }
@@ -364,6 +412,7 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
   let usage = null;
   let responseModel = runtimeConfig.aiModel;
   let streamErrored = false;
+  let narrativeLength = 0;
 
   const pump = async () => {
     try {
@@ -420,17 +469,24 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
           const content = extractChunkText(chunk, accumulatedText);
           if (content) {
             accumulatedText += content;
+            const { narration } = extractStructuredPayload(accumulatedText);
             await updateStreamingAiMessage(streamingMessageId, {
-              content: accumulatedText,
+              content: narration,
               prompt,
               model: responseModel,
               usage,
               streaming: true,
+              structured: null,
             });
-            await eventStream.push({
-              event: 'token',
-              data: content,
-            });
+
+            const delta = narration.slice(narrativeLength);
+            if (delta) {
+              narrativeLength = narration.length;
+              await eventStream.push({
+                event: 'token',
+                data: delta,
+              });
+            }
           }
         }
       }
@@ -448,17 +504,24 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
             const content = extractChunkText(chunk, accumulatedText);
             if (content) {
               accumulatedText += content;
+              const { narration } = extractStructuredPayload(accumulatedText);
               await updateStreamingAiMessage(streamingMessageId, {
-                content: accumulatedText,
+                content: narration,
                 prompt,
                 model: responseModel,
                 usage,
                 streaming: true,
+                structured: null,
               });
-              await eventStream.push({
-                event: 'token',
-                data: content,
-              });
+
+              const delta = narration.slice(narrativeLength);
+              if (delta) {
+                narrativeLength = narration.length;
+                await eventStream.push({
+                  event: 'token',
+                  data: delta,
+                });
+              }
             }
           } catch {
             // Ignore incomplete trailing payloads.
@@ -466,18 +529,21 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
         }
       }
 
+      const finalPayload = extractStructuredPayload(accumulatedText);
       await updateStreamingAiMessage(streamingMessageId, {
-        content: accumulatedText || '...',
+        content: finalPayload.narration || '...',
         prompt,
         model: responseModel,
         usage,
         streaming: false,
+        structured: finalPayload.structured,
       });
 
       await eventStream.push({
         event: 'done',
         data: JSON.stringify({
-          response: accumulatedText,
+          response: finalPayload.narration,
+          structured: finalPayload.structured,
           usage,
           model: responseModel,
           prompt,
@@ -550,6 +616,30 @@ function buildChatMessages({ prompt, context, sessionContext }) {
         'If a roll is required, the rest of the response should briefly explain the situation and then stop for the player result.',
         'If no roll is required, the rest of the response should narrate the immediate outcome and end with the next choice or hook.',
         'Do not omit the marker and do not use any other prefix.',
+      ].join('\n'),
+    },
+    {
+      title: 'Structured Payload',
+      content: [
+        'After your natural-language narration, add a blank line followed by `---JSON---` and a single JSON object.',
+        'The JSON must follow this schema exactly: `{"narration": "...", "needsRoll": true|false, "rollInstruction": "...", "options": ["...","..."], "metadata": {"xpDelta": 0, "hpDelta": 0}}`.',
+        '`narration` should match or summarize the text you sent above, `needsRoll` flags whether the GM is still waiting for a roll, `rollInstruction` reuses the text from the ROLL REQUIRED line (if any), and `options` is an array of the Option lines you already listed.',
+        'If you do not need a roll, set `needsRoll` to false and omit `rollInstruction` or set it to an empty string.',
+        'Always provide the JSON object even if no options exist (use `[]`).',
+        'Do not embed additional text after the JSON block, and never show JSON inside the narration—the UI only reads the plain text before the block.',
+        'If you cannot build the JSON schema, reply with exactly `{"error": "<reason>"}` instead of extra prose, and end there.',
+      ].join('\n'),
+    },
+    {
+      title: 'Action Options',
+      content: [
+        'When offering multiple actionable next steps, always format them as:',
+        'Option 1: [short sentence].',
+        'Option 2: [short sentence].',
+        'Option 3: [short sentence].',
+        'Each option should be actionable, Markdown-free, and no longer than one line.',
+        'Do not resolve the situation inside those option lines—save the resolution for the narrative text.',
+        'Build the JSON block after the narrative (see below) so the UI can parse these options reliably.',
       ].join('\n'),
     },
     {
@@ -734,10 +824,13 @@ export default defineEventHandler(async (event) => {
       });
     }
 
+    const finalPayload = extractStructuredPayload(generatedText);
+
     return {
       success: true,
       data: {
-        response: generatedText,
+        response: finalPayload.narration,
+        structured: finalPayload.structured,
         isMock: false,
         prompt: normalizedPrompt,
         sessionId: sessionId || null,
