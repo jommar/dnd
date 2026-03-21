@@ -21,7 +21,7 @@ function parseMetadata(value) {
   return value;
 }
 
-function formatMessage(message) {
+function formatMessage(message, { userId, isGameMaster } = {}) {
   const metadata = parseMetadata(message.metadata);
   let sender = 'System';
 
@@ -44,6 +44,14 @@ function formatMessage(message) {
     messageType: message.message_type,
     metadata,
     createdAt: message.created_at,
+    canDelete: Boolean(
+      isGameMaster ||
+      (
+        message.sender_type === 'player' &&
+        message.message_type === 'chat' &&
+        message.sender_id === userId
+      )
+    ),
     time: new Date(message.created_at).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',
@@ -117,7 +125,7 @@ export default defineEventHandler(async (event) => {
 
       return {
         success: true,
-        data: messages.map(formatMessage),
+        data: messages.map((message) => formatMessage(message, { userId, isGameMaster })),
       };
     }
 
@@ -192,7 +200,60 @@ export default defineEventHandler(async (event) => {
 
       return {
         success: true,
-        data: formatMessage(createdMessage),
+        data: formatMessage(createdMessage, { userId, isGameMaster }),
+      };
+    }
+
+    if (method === 'DELETE') {
+      const body = await readBody(event);
+      const messageId = body?.messageId;
+
+      if (!messageId) {
+        throw createError({
+          statusCode: 400,
+          message: 'Message ID is required',
+        });
+      }
+
+      const targetMessage = await db('game_messages')
+        .select('id', 'session_id', 'sender_type', 'sender_id', 'message_type')
+        .where({
+          id: messageId,
+          session_id: sessionId,
+        })
+        .first();
+
+      if (!targetMessage) {
+        throw createError({
+          statusCode: 404,
+          message: 'Message not found',
+        });
+      }
+
+      const canDeleteOwnChat =
+        targetMessage.sender_type === 'player' &&
+        targetMessage.message_type === 'chat' &&
+        targetMessage.sender_id === userId;
+
+      if (!isGameMaster && !canDeleteOwnChat) {
+        throw createError({
+          statusCode: 403,
+          message: 'You can only delete your own chat messages',
+        });
+      }
+
+      await db('game_messages')
+        .where({
+          id: messageId,
+          session_id: sessionId,
+        })
+        .del();
+
+      return {
+        success: true,
+        data: {
+          id: messageId,
+        },
       };
     }
 

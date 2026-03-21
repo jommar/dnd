@@ -177,6 +177,9 @@
           <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
             Join the session before sending or viewing session chat.
           </div>
+          <div v-else-if="!session.isGameMaster" class="mb-4 rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100">
+            Player messages stay in chat until the session GM decides to trigger the AI response.
+          </div>
           <div class="chat-messages mb-4 space-y-3 min-h-[28rem] max-h-[40rem] overflow-y-auto rounded-xl bg-gray-900/80 p-4">
             <div
               v-for="message in chatMessages"
@@ -192,21 +195,33 @@
                   getMessageBubbleClass(message)
                 ]"
               >
-                <div class="mb-1 flex items-center gap-2">
-                  <span class="text-sm font-bold" :class="getMessageSenderClass(message)">{{ message.sender }}</span>
-                  <span class="text-xs text-gray-400">{{ message.time }}</span>
+                <div class="mb-1 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold" :class="getMessageSenderClass(message)">{{ message.sender }}</span>
+                    <span class="text-xs text-gray-400">{{ message.time }}</span>
+                  </div>
+                  <button
+                    v-if="message.canDelete"
+                    @click="deleteMessage(message)"
+                    :disabled="deletingMessageId === message.id"
+                    class="rounded bg-gray-900/40 px-2 py-1 text-sm text-gray-300 transition hover:bg-red-900/40 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-60"
+                    :title="deletingMessageId === message.id ? 'Deleting message' : 'Delete message'"
+                    aria-label="Delete message"
+                  >
+                    {{ deletingMessageId === message.id ? '...' : '🗑' }}
+                  </button>
                 </div>
                 <p class="whitespace-pre-wrap text-sm leading-6" :class="getMessageTextClass(message)">{{ message.text }}</p>
               </div>
             </div>
           </div>
           
-          <div class="flex space-x-2">
+          <div class="flex flex-wrap gap-2">
             <input 
               v-model="chatInput" 
               type="text" 
               placeholder="Describe what your character says or does..."
-              class="flex-1 rounded-xl border border-gray-600 bg-gray-700 p-3"
+              class="min-w-0 flex-1 rounded-xl border border-gray-600 bg-gray-700 p-3"
               :disabled="!canParticipateInSession || isChatBusy"
               @keyup.enter="sendChatMessage"
             />
@@ -219,6 +234,18 @@
               ]"
             >
               {{ isChatBusy ? 'Sending...' : 'Send' }}
+            </button>
+            <button
+              v-if="canTriggerAi"
+              @click="askAI"
+              :disabled="!aiConfigured || !hasPendingPlayerMessages || isChatBusy"
+              :class="[
+                'rounded-xl px-5 py-3 font-medium transition',
+                aiConfigured && hasPendingPlayerMessages && !isChatBusy ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-emerald-950/40 text-gray-400 cursor-not-allowed'
+              ]"
+              :title="hasPendingPlayerMessages ? 'Trigger the AI Game Master' : 'Wait for player messages before triggering the AI'"
+            >
+              {{ isChatBusy ? 'Thinking...' : 'Trigger AI' }}
             </button>
           </div>
         </div>
@@ -326,16 +353,15 @@
               </div>
             </button>
             <button
-              @click="askAI"
-              :disabled="!aiConfigured || !canParticipateInSession || isChatBusy"
+              :disabled="!aiConfigured || !canTriggerAi || isChatBusy"
               :class="[
                 'p-3 rounded transition col-span-2',
-                aiConfigured && canParticipateInSession && !isChatBusy ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
+                aiConfigured && canTriggerAi && !isChatBusy ? 'bg-gray-700/60 text-gray-300' : 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
               ]"
             >
               <div class="text-center">
                 <div class="text-2xl mb-1">🤖</div>
-                <div class="text-sm text-gray-300">Ask AI Game Master</div>
+                <div class="text-sm text-gray-300">{{ canTriggerAi ? 'Use the Trigger AI button in chat to respond to the full conversation.' : 'GM Only: Trigger AI' }}</div>
               </div>
             </button>
           </div>
@@ -364,6 +390,8 @@ const messagesLoading = ref(false)
 const sendingMessage = ref(false)
 const aiStreaming = ref(false)
 const streamingAiMessageId = ref('')
+const pendingAiStatusMessageId = ref('')
+const deletingMessageId = ref('')
 const joiningSession = ref(false)
 const sessionAccessChecked = ref(false)
 const sessionLoadFailed = ref(false)
@@ -374,7 +402,23 @@ const sessionId = computed(() => {
 })
 const aiConfigured = computed(() => Boolean(runtimeConfig.public.aiConfigured))
 const canParticipateInSession = computed(() => Boolean(session.value.isPlayer || session.value.isGameMaster))
+const canTriggerAi = computed(() => Boolean(session.value.isGameMaster))
 const isChatBusy = computed(() => Boolean(sendingMessage.value || aiStreaming.value))
+const hasPendingPlayerMessages = computed(() => {
+  for (let index = chatMessages.value.length - 1; index >= 0; index -= 1) {
+    const message = chatMessages.value[index]
+
+    if (message.senderType === 'gm' || message.messageType === 'gm_narrative') {
+      return false
+    }
+
+    if (message.senderType === 'player' && (message.messageType === 'chat' || message.messageType === 'action')) {
+      return true
+    }
+  }
+
+  return false
+})
 const showJoinWarning = computed(() => (
   Boolean(sessionId.value) &&
   sessionAccessChecked.value &&
@@ -727,6 +771,38 @@ async function saveCharacterEdits() {
   }
 }
 
+async function deleteMessage(message) {
+  if (!message?.id || deletingMessageId.value) return
+
+  try {
+    deletingMessageId.value = message.id
+    await $fetch(`/api/sessions/${sessionId.value}/messages`, {
+      method: 'DELETE',
+      body: {
+        messageId: message.id,
+      },
+    })
+    chatMessages.value = chatMessages.value.filter(existingMessage => existingMessage.id !== message.id)
+  } catch (error) {
+    console.error('Failed to delete message:', error)
+    alert(error.data?.message || error.message || 'Failed to delete message')
+  } finally {
+    deletingMessageId.value = ''
+  }
+}
+
+async function removeMessageById(messageId) {
+  if (!messageId) return
+
+  await $fetch(`/api/sessions/${sessionId.value}/messages`, {
+    method: 'DELETE',
+    body: {
+      messageId,
+    },
+  })
+  chatMessages.value = chatMessages.value.filter(existingMessage => existingMessage.id !== messageId)
+}
+
 function getPlayerSenderName() {
   return selectedCharacter.value?.name?.trim() || 'You'
 }
@@ -808,6 +884,7 @@ function appendToTemporaryAiMessage(messageId, chunk) {
   const targetMessage = chatMessages.value.find(message => message.id === messageId)
   if (!targetMessage) return
   targetMessage.text = targetMessage.text === '...' ? chunk : `${targetMessage.text}${chunk}`
+  scrollChatToBottom()
 }
 
 function removeTemporaryAiMessage(messageId) {
@@ -984,6 +1061,10 @@ async function streamAiResponse(playerPrompt) {
     }
 
     removeTemporaryAiMessage(temporaryMessageId)
+    if (pendingAiStatusMessageId.value) {
+      await removeMessageById(pendingAiStatusMessageId.value)
+      pendingAiStatusMessageId.value = ''
+    }
     await postMessage({
       content: finalResponse,
       messageType: 'gm_narrative',
@@ -1000,6 +1081,15 @@ async function streamAiResponse(playerPrompt) {
     scrollChatToBottom()
   } catch (error) {
     removeTemporaryAiMessage(temporaryMessageId)
+    if (pendingAiStatusMessageId.value) {
+      try {
+        await removeMessageById(pendingAiStatusMessageId.value)
+      } catch (cleanupError) {
+        console.error('Failed to remove pending AI status message:', cleanupError)
+      } finally {
+        pendingAiStatusMessageId.value = ''
+      }
+    }
     throw error
   } finally {
     try {
@@ -1015,6 +1105,16 @@ async function streamAiResponse(playerPrompt) {
 async function requestAiResponse(playerPrompt, { postPlayerPrompt = false } = {}) {
   if (!canParticipateInSession.value) {
     alert('Join the session before asking the AI Game Master.')
+    return
+  }
+
+  if (!canTriggerAi.value) {
+    alert('Only the session game master can trigger the AI Game Master.')
+    return
+  }
+
+  if (!hasPendingPlayerMessages.value) {
+    alert('Wait for at least one player message before triggering the AI Game Master.')
     return
   }
 
@@ -1034,6 +1134,16 @@ async function requestAiResponse(playerPrompt, { postPlayerPrompt = false } = {}
     })
     chatInput.value = ''
   }
+
+  const pendingMessage = await postMessage({
+    content: 'AI Game Master is preparing a response...',
+    messageType: 'system',
+    senderType: 'system',
+    metadata: {
+      aiPending: true,
+    },
+  })
+  pendingAiStatusMessageId.value = pendingMessage.id
 
   await streamAiResponse(normalizedPrompt)
 }
@@ -1056,7 +1166,7 @@ async function sendChatMessage() {
       characterId: selectedCharacterId.value || undefined,
     })
     chatInput.value = ''
-    await requestAiResponse(playerPrompt)
+    scrollChatToBottom()
   } catch (error) {
     console.error('Failed to send chat message:', error)
     alert(error.data?.message || error.message || 'Failed to send message')

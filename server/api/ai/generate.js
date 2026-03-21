@@ -3,6 +3,8 @@ import { createEventStream } from 'h3';
 import { requireAuth } from '../../middleware/auth.js';
 
 const encoder = new TextEncoder();
+const AVAILABLE_DICE_OPTIONS = ['1d20', '2d6', '3d6', '4d6', '1d100', '1d12'];
+const DICE_NOTATION_GUIDANCE = 'The roller accepts standard NdS+M notation such as 1d20, 2d6+3, 4d8-2, and supports 1-100 dice with 2-1000 sides.';
 
 function parseJsonField(value) {
   if (!value) {
@@ -32,6 +34,66 @@ function formatPromptSections(sections) {
     .filter((section) => section.content)
     .map((section) => `${section.title}:\n${section.content}`)
     .join('\n\n');
+}
+
+function normalizeContentValue(value) {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === 'string') {
+          return item;
+        }
+
+        if (item?.type === 'text' && typeof item.text === 'string') {
+          return item.text;
+        }
+
+        if (typeof item?.content === 'string') {
+          return item.content;
+        }
+
+        return '';
+      })
+      .join('');
+  }
+
+  return '';
+}
+
+function extractChunkText(chunk, accumulatedText) {
+  const choice = chunk?.choices?.[0];
+
+  const deltaContent = normalizeContentValue(choice?.delta?.content);
+  if (deltaContent) {
+    return deltaContent;
+  }
+
+  const deltaText = normalizeContentValue(choice?.delta?.text);
+  if (deltaText) {
+    return deltaText;
+  }
+
+  const messageContent = normalizeContentValue(choice?.message?.content);
+  if (messageContent) {
+    if (accumulatedText && messageContent.startsWith(accumulatedText)) {
+      return messageContent.slice(accumulatedText.length);
+    }
+    return messageContent;
+  }
+
+  const choiceText = normalizeContentValue(choice?.text);
+  if (choiceText) {
+    if (accumulatedText && choiceText.startsWith(accumulatedText)) {
+      return choiceText.slice(accumulatedText.length);
+    }
+    return choiceText;
+  }
+
+  return '';
 }
 
 function formatCharacterSummary(character) {
@@ -316,7 +378,7 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
             return;
           }
 
-          const content = chunk.choices?.[0]?.delta?.content;
+          const content = extractChunkText(chunk, accumulatedText);
           if (content) {
             accumulatedText += content;
             await eventStream.push({
@@ -337,7 +399,7 @@ function streamProviderResponse({ event, providerResponse, runtimeConfig, prompt
             if (chunk.usage) {
               usage = chunk.usage;
             }
-            const content = chunk.choices?.[0]?.delta?.content;
+            const content = extractChunkText(chunk, accumulatedText);
             if (content) {
               accumulatedText += content;
               await eventStream.push({
@@ -411,6 +473,8 @@ function buildChatMessages({ prompt, context, sessionContext }) {
         'Use short roll calls such as "Roll 1d20 + Dexterity", "Make a Strength check", or "Roll initiative".',
         'Do not invent, simulate, or assume the roll result unless the transcript already contains it.',
         'After asking for a roll, stop at the setup and wait for the player response instead of narrating the final success or failure.',
+        `Available quick-roll options: ${AVAILABLE_DICE_OPTIONS.join(', ')}.`,
+        DICE_NOTATION_GUIDANCE,
       ].join('\n'),
     },
     {
