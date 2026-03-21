@@ -54,7 +54,7 @@ export default defineNuxtConfig({
 
   // Modules
   modules: [
-    '@nuxtjs/tailwindcss',
+    '@nuxt/ui',
     '@sidebase/nuxt-session',
   ],
 

@@ -17,13 +17,11 @@ export const useAuth = () => {
 
     loading.value = true
     try {
-      const { data, error } = await useFetch('/api/auth/me', {
-        key: 'auth_me',
-        server: true
-      })
+      // Use $fetch for manual updates to avoid composable-inside-function issues
+      const data = await $fetch('/api/auth/me')
       
-      if (data.value?.success) {
-        user.value = data.value.user
+      if (data?.success) {
+        user.value = data.user
       } else {
         user.value = null
       }

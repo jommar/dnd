@@ -81,8 +81,10 @@
 <script setup>
 const { user, login, logout, fetchUser } = useAuth()
 
-// Ensure user data is fetched
-await fetchUser()
+// Fetch user data on client side only to avoid top-level await in layout
+onMounted(() => {
+  fetchUser()
+})
 
 // Watch for route changes to refresh auth state if needed
 const route = useRoute()
