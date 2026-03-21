@@ -33,6 +33,8 @@ export default defineEventHandler(async (event) => {
     }
 
     const membership = await db('session_players')
+      .select('session_players.character_id', 'characters.name as character_name')
+      .leftJoin('characters', 'session_players.character_id', 'characters.id')
       .where({ session_id: sessionId, user_id: userId })
       .first();
 
@@ -57,6 +59,8 @@ export default defineEventHandler(async (event) => {
         endedAt: session.ended_at,
         isPlayer: Boolean(membership),
         isGameMaster: session.game_master_id === userId,
+        membershipCharacterId: membership?.character_id || null,
+        membershipCharacterName: membership?.character_name || null,
       },
     };
   } catch (error) {

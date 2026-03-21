@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   
   // Handle SKIP_AUTHENTICATION
   if (process.env.SKIP_AUTHENTICATION === 'true') {
-    const user = await ensureDemoUser();
+    const user = await ensureDemoUser(event);
     return {
       success: true,
       user,

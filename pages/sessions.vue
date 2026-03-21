@@ -127,7 +127,7 @@
         
         <div class="flex justify-end space-x-2">
           <button 
-            v-if="!session.isPlayer && session.status === 'pending' && session.playerCount < session.maxPlayers"
+            v-if="!session.isPlayer && ['pending', 'active'].includes(session.status) && session.playerCount < session.maxPlayers"
             @click="joinSession(session)"
             class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded transition"
           >
@@ -194,7 +194,7 @@ const filteredSessions = computed(() => {
       case 'pending':
         return session.status === 'pending'
       case 'available':
-        return session.status === 'pending' && 
+        return ['pending', 'active'].includes(session.status) && 
                session.playerCount < session.maxPlayers &&
                !session.isPlayer
       case 'mine':

@@ -1,31 +1,56 @@
 // Authentication middleware for protected routes
+import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import db from '~/lib/db';
 
-const DEMO_USER = {
-  id: 'temp-user-id',
-  google_id: 'temp-google-id',
-  email: 'temp@example.com',
-  display_name: 'Temp User',
-  avatar_url: null,
-  is_active: true,
-};
+const GUEST_USER_COOKIE = 'dnd_guest_user_id';
 
-export async function ensureDemoUser() {
+function buildGuestUser(userId) {
+  const suffix = userId.slice(0, 8);
+
+  return {
+    id: userId,
+    google_id: `guest-${userId}`,
+    email: `guest-${userId}@local.invalid`,
+    display_name: `Guest ${suffix}`,
+    avatar_url: null,
+    is_active: true,
+  };
+}
+
+export async function ensureGuestUser(event) {
+  let userId = getCookie(event, GUEST_USER_COOKIE);
+
+  if (!userId) {
+    userId = randomUUID();
+    setCookie(event, GUEST_USER_COOKIE, userId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+
+  const guestUser = buildGuestUser(userId);
+
   await db('users')
-    .insert(DEMO_USER)
+    .insert(guestUser)
     .onConflict('id')
     .merge({
-      google_id: DEMO_USER.google_id,
-      email: DEMO_USER.email,
-      display_name: DEMO_USER.display_name,
-      avatar_url: DEMO_USER.avatar_url,
-      is_active: DEMO_USER.is_active,
+      google_id: guestUser.google_id,
+      email: guestUser.email,
+      display_name: guestUser.display_name,
+      avatar_url: guestUser.avatar_url,
+      is_active: guestUser.is_active,
       updated_at: db.fn.now(),
       last_login_at: db.fn.now(),
     });
 
-  return DEMO_USER;
+  return guestUser;
+}
+
+export async function ensureDemoUser(event) {
+  return ensureGuestUser(event);
 }
 
 export async function verifyToken(token) {
@@ -39,7 +64,7 @@ export async function verifyToken(token) {
 
 export async function requireAuth(event) {
   if (process.env.SKIP_AUTHENTICATION === 'true') {
-    const user = await ensureDemoUser();
+    const user = await ensureGuestUser(event);
     return { userId: user.id, email: user.email };
   }
 
@@ -70,7 +95,7 @@ export async function requireAuth(event) {
 
 export async function optionalAuth(event) {
   if (process.env.SKIP_AUTHENTICATION === 'true') {
-    const user = await ensureDemoUser();
+    const user = await ensureGuestUser(event);
     return { userId: user.id, email: user.email };
   }
 
@@ -96,14 +121,10 @@ export function generateToken(userId, email) {
 }
 
 export async function getUserById(userId) {
-  if (userId === 'temp-user-id') {
-    return ensureDemoUser();
-  }
   return await db('users').where({ id: userId }).first();
 }
 
 export async function isUserActive(userId) {
-  if (userId === 'temp-user-id') return true;
   const user = await db('users').where({ id: userId }).select('is_active').first();
   return user?.is_active || false;
 }

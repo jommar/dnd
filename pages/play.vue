@@ -180,6 +180,9 @@ const chatInput = ref('')
 const selectedCharacterId = ref('')
 const characters = ref([])
 const selectedCharacter = ref(null)
+const messageRefreshHandle = ref(null)
+const messagesLoading = ref(false)
+const sendingMessage = ref(false)
 const sessionId = computed(() => {
   const value = route.query.session
   return typeof value === 'string' ? value : ''
@@ -193,32 +196,37 @@ const session = ref({
   status: 'active',
   playerCount: 3,
   maxPlayers: 5,
+  membershipCharacterId: null,
 })
 
-const chatMessages = ref([
-  { id: 1, sender: 'AI Game Master', text: 'Welcome to Castle Ravenloft! The gates creak ominously.', time: '10:00' },
-  { id: 2, sender: 'Player 1', text: 'I check for traps on the gate.', time: '10:01' },
-  { id: 3, sender: 'AI Game Master', text: 'Your investigation reveals no traps, but you notice claw marks on the wood.', time: '10:02' },
-  { id: 4, sender: 'Player 2', text: 'I draw my sword and prepare for battle.', time: '10:03' },
-])
+const chatMessages = ref([])
 
 // Fetch characters on mount
 onMounted(async () => {
   await Promise.all([
     loadCharacters(),
     loadSession(),
+    loadMessages(),
   ])
+
+  if (sessionId.value) {
+    messageRefreshHandle.value = window.setInterval(() => {
+      loadMessages(false)
+    }, 3000)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (messageRefreshHandle.value) {
+    window.clearInterval(messageRefreshHandle.value)
+  }
 })
 
 async function loadCharacters() {
   try {
     const data = await $fetch('/api/characters')
     characters.value = data.data || []
-    
-    if (characters.value.length > 0) {
-      selectedCharacterId.value = characters.value[0].id
-      selectedCharacter.value = characters.value[0]
-    }
+    applyPreferredCharacterSelection()
   } catch (error) {
     console.error('Failed to load characters:', error)
   }
@@ -230,6 +238,7 @@ async function loadSession() {
   try {
     const response = await $fetch(`/api/sessions/${sessionId.value}`)
     session.value = response.data
+    applyPreferredCharacterSelection()
   } catch (error) {
     console.error('Failed to load session:', error)
     chatMessages.value.unshift({
@@ -241,23 +250,52 @@ async function loadSession() {
   }
 }
 
+async function loadMessages(showLoading = true) {
+  if (!sessionId.value) return
+
+  try {
+    if (showLoading) {
+      messagesLoading.value = true
+    }
+
+    const response = await $fetch(`/api/sessions/${sessionId.value}/messages`)
+    chatMessages.value = response.data || []
+    scrollChatToBottom()
+  } catch (error) {
+    console.error('Failed to load messages:', error)
+  } finally {
+    if (showLoading) {
+      messagesLoading.value = false
+    }
+  }
+}
+
+function applyPreferredCharacterSelection() {
+  if (characters.value.length === 0) {
+    selectedCharacter.value = null
+    selectedCharacterId.value = ''
+    return
+  }
+
+  const membershipCharacterId = session.value.membershipCharacterId
+  const preferredCharacter =
+    (membershipCharacterId && characters.value.find(character => character.id === membershipCharacterId)) ||
+    characters.value.find(character => character.id === selectedCharacterId.value) ||
+    characters.value[0]
+
+  selectedCharacterId.value = preferredCharacter?.id || ''
+  selectedCharacter.value = preferredCharacter || null
+}
+
 watch(selectedCharacterId, (newId) => {
   selectedCharacter.value = characters.value.find(c => c.id === newId) || null
 })
 
-function sendChatMessage() {
-  if (!chatInput.value.trim()) return
-  
-  chatMessages.value.push({
-    id: Date.now(),
-    sender: 'You',
-    text: chatInput.value,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  })
-  
-  chatInput.value = ''
-  
-  // Auto-scroll to bottom
+function getPlayerSenderName() {
+  return selectedCharacter.value?.name?.trim() || 'You'
+}
+
+function scrollChatToBottom() {
   setTimeout(() => {
     const container = document.querySelector('.chat-messages')
     if (container) {
@@ -266,7 +304,46 @@ function sendChatMessage() {
   }, 100)
 }
 
-function performAction(action) {
+async function postMessage(payload) {
+  if (!sessionId.value) {
+    throw new Error('Session ID required for multiplayer chat')
+  }
+
+  const response = await $fetch(`/api/sessions/${sessionId.value}/messages`, {
+    method: 'POST',
+    body: payload,
+  })
+
+  const message = response.data
+  if (!chatMessages.value.some(existingMessage => existingMessage.id === message.id)) {
+    chatMessages.value.push(message)
+  }
+  scrollChatToBottom()
+
+  return message
+}
+
+async function sendChatMessage() {
+  if (!chatInput.value.trim() || sendingMessage.value) return
+
+  try {
+    sendingMessage.value = true
+    await postMessage({
+      content: chatInput.value,
+      messageType: 'chat',
+      senderType: 'player',
+      characterId: selectedCharacterId.value || undefined,
+    })
+    chatInput.value = ''
+  } catch (error) {
+    console.error('Failed to send chat message:', error)
+    alert(error.data?.message || error.message || 'Failed to send message')
+  } finally {
+    sendingMessage.value = false
+  }
+}
+
+async function performAction(action) {
   const actions = {
     move: 'You move carefully forward.',
     attack: 'You prepare an attack stance.',
@@ -275,13 +352,22 @@ function performAction(action) {
   }
   
   const message = actions[action] || 'You perform an action.'
-  
-  chatMessages.value.push({
-    id: Date.now(),
-    sender: 'You',
-    text: message,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  })
+
+  try {
+    await postMessage({
+      content: message,
+      messageType: 'action',
+      senderType: 'player',
+      characterId: selectedCharacterId.value || undefined,
+      metadata: {
+        action,
+        actor: getPlayerSenderName(),
+      },
+    })
+  } catch (error) {
+    console.error('Failed to send action:', error)
+    alert(error.data?.message || error.message || 'Failed to perform action')
+  }
 }
 
 async function askAI() {
@@ -293,21 +379,20 @@ async function askAI() {
         sessionId: sessionId.value || 'demo',
       },
     })
-    
-    chatMessages.value.push({
-      id: Date.now(),
-      sender: 'AI Game Master',
-      text: response.data.response,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+
+    await postMessage({
+      content: response.data.response,
+      messageType: 'gm_narrative',
+      senderType: 'gm',
+      aiGenerated: true,
+      metadata: {
+        prompt: 'What happens next in our adventure?',
+        isMock: response.data.isMock,
+      },
     })
   } catch (error) {
     console.error('AI request failed:', error)
-    chatMessages.value.push({
-      id: Date.now(),
-      sender: 'System',
-      text: 'AI Game Master is currently unavailable.',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    })
+    alert(error.data?.message || 'AI Game Master is currently unavailable.')
   }
 }
 
