@@ -62,7 +62,7 @@
 1. `lib/db.js` - Replace stub with real Knex connection
 2. `server/api/ai/generate.js` - Remove unused import
 3. Check `package.json` dependencies
-4. Update `PROJECT_STATUS_REPORT.txt` with current status
+4. Update `PROJECT_STATUS_REPORT.md` with current status
 
 ## Environment Details
 - **Database**: MySQL running on port 3308
