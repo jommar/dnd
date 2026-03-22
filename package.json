@@ -109,12 +109,9 @@
   ],
   "author": "D&D Tabletop Game Team",
   "license": "UNLICENSED",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/your-username/dnd-tabletop-game.git"
-  },
+  "repository": null,
   "bugs": {
-    "url": "https://github.com/your-username/dnd-tabletop-game/issues"
+    "url": "https://github.com/jommar/dnd-tabletop-game/issues"
   },
-  "homepage": "https://github.com/your-username/dnd-tabletop-game#readme"
+  "homepage": "https://github.com/jommar/dnd-tabletop-game#readme"
 }
