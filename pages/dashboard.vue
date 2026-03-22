@@ -33,7 +33,7 @@
     <!-- Dice roller -->
     <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-xl">
       <h2 class="text-2xl font-bold text-white mb-6 flex items-center gap-2">
-        <span class="i-heroicons-cube text-yellow-500" />
+        <span class="i-heroicons-cube text-yellow-500"></span>
         Quick Dice Roller
       </h2>
       <div class="bg-gray-700/30 p-4 rounded-xl">

@@ -144,7 +144,7 @@
               v-model="characterForm.background"
               rows="4"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            />
+            ></textarea>
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Personality</label>
@@ -152,7 +152,7 @@
               v-model="characterForm.personality"
               rows="4"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            />
+            ></textarea>
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Appearance</label>
@@ -160,7 +160,7 @@
               v-model="characterForm.appearance"
               rows="4"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            />
+            ></textarea>
           </div>
         </div>
 
@@ -193,7 +193,7 @@
     <div v-if="loading" class="text-center py-8">
       <div
         class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-400"
-      />
+      ></div>
     </div>
 
     <div

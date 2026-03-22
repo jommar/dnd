@@ -43,8 +43,18 @@ export default createConfigForNuxt({
         },
       ],
       "no-console": process.env.NODE_ENV === "production" ? "warn" : "off",
-      semi: ["error", "never"],
-      quotes: ["error", "single", { avoidEscape: true }],
+      "vue/html-self-closing": [
+        "error",
+        {
+          html: {
+            void: "always", // This matches Prettier's default behavior
+            normal: "never",
+            component: "always",
+          },
+          svg: "always",
+          math: "always",
+        },
+      ],
     },
   },
   {

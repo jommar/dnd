@@ -11,7 +11,7 @@
                 to="/"
                 class="hover:text-yellow-400 transition flex items-center gap-2"
               >
-                <span class="i-heroicons-sparkles text-yellow-500" />
+                <span class="i-heroicons-sparkles text-yellow-500"></span>
                 D&D Tabletop
               </NuxtLink>
             </h1>
@@ -20,28 +20,28 @@
                 to="/dashboard"
                 class="hover:text-yellow-400 transition flex items-center gap-1"
               >
-                <span class="i-heroicons-home text-sm" />
+                <span class="i-heroicons-home text-sm"></span>
                 Dashboard
               </NuxtLink>
               <NuxtLink
                 to="/characters"
                 class="hover:text-yellow-400 transition flex items-center gap-1"
               >
-                <span class="i-heroicons-user-group text-sm" />
+                <span class="i-heroicons-user-group text-sm"></span>
                 Characters
               </NuxtLink>
               <NuxtLink
                 to="/sessions"
                 class="hover:text-yellow-400 transition flex items-center gap-1"
               >
-                <span class="i-heroicons-calendar text-sm" />
+                <span class="i-heroicons-calendar text-sm"></span>
                 Sessions
               </NuxtLink>
               <NuxtLink
                 to="/play"
                 class="hover:text-yellow-400 transition flex items-center gap-1"
               >
-                <span class="i-heroicons-play-circle text-sm" />
+                <span class="i-heroicons-play-circle text-sm"></span>
                 Play
               </NuxtLink>
             </nav>
@@ -84,7 +84,7 @@
     </header>
 
     <main class="container mx-auto px-4 py-8 flex-grow">
-      <slot />
+      <slot></slot>
     </main>
 
     <footer class="bg-gray-800 border-t border-gray-700 mt-auto py-8">

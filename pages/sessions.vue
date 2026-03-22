@@ -40,7 +40,7 @@
               v-model="newSession.description"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
               rows="3"
-            />
+            ></textarea>
           </div>
         </div>
 
@@ -92,7 +92,7 @@
     <div v-if="loading" class="text-center py-12">
       <div
         class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-400"
-      />
+      ></div>
       <p class="text-gray-300 mt-4">Loading sessions...</p>
     </div>
 

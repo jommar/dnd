@@ -4,7 +4,7 @@
       class="flex justify-between items-center mb-8 border-b border-gray-700 pb-3"
     >
       <h2 class="text-2xl font-bold text-white flex items-center gap-2">
-        <span class="i-heroicons-rectangle-group text-yellow-500" />
+        <span class="i-heroicons-rectangle-group text-yellow-500"></span>
         Recent Adventures
       </h2>
       <UButton

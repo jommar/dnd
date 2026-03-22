@@ -57,7 +57,7 @@
           class="text-yellow-500 hover:text-yellow-400 text-xs font-medium transition flex items-center justify-center gap-1"
         >
           View all characters
-          <span class="i-heroicons-arrow-right text-[10px]" />
+          <span class="i-heroicons-arrow-right text-[10px]"></span>
         </NuxtLink>
       </div>
     </div>

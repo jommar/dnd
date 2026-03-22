@@ -111,7 +111,7 @@
       <h3
         class="text-2xl font-bold text-yellow-500 mb-6 flex items-center gap-2"
       >
-        <span class="i-heroicons-list-bullet" />
+        <span class="i-heroicons-list-bullet"></span>
         Getting Started
       </h3>
       <ol class="space-y-4 text-gray-300">
