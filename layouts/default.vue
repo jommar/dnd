@@ -55,7 +55,7 @@
                   v-if="user.avatar_url"
                   :src="user.avatar_url"
                   class="w-6 h-6 rounded-full border border-yellow-500/50"
-                >
+                />
                 <span class="text-sm font-medium">{{ user.display_name }}</span>
               </div>
               <UButton
@@ -115,21 +115,21 @@
 </template>
 
 <script setup>
-const { user, login, logout, fetchUser } = useAuth()
+const { user, login, logout, fetchUser } = useAuth();
 
 // Fetch user data on client side only to avoid top-level await in layout
 onMounted(() => {
-  fetchUser()
-})
+  fetchUser();
+});
 
 // Watch for route changes to refresh auth state if needed
-const route = useRoute()
+const route = useRoute();
 watch(
   () => route.path,
   () => {
-    fetchUser()
+    fetchUser();
   },
-)
+);
 </script>
 
 <style scoped>

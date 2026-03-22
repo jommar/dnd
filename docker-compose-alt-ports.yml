@@ -2,7 +2,7 @@
 # Use this file if default ports are already in use on your machine
 # Start with: docker-compose -f docker-compose-alt-ports.yml up -d
 
-version: '3.8'
+version: "3.8"
 
 services:
   # MySQL Database - using port 3307 instead of 3306
@@ -16,7 +16,7 @@ services:
       MYSQL_USER: ${DB_USER:-root}
       MYSQL_PASSWORD: ${DB_PASSWORD:-password}
     ports:
-      - '3307:3306' # Changed from 3306:3306 to 3307:3306
+      - "3307:3306" # Changed from 3306:3306 to 3307:3306
     volumes:
       - mysql_data_alt:/var/lib/mysql
       - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -28,7 +28,16 @@ services:
       - --innodb_buffer_pool_size=256M
     healthcheck:
       test:
-        ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-u', 'root', '-p${DB_PASSWORD:-password}']
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "root",
+          "-p${DB_PASSWORD:-password}",
+        ]
       timeout: 20s
       retries: 10
       start_period: 30s
@@ -41,13 +50,13 @@ services:
     container_name: dnd_redis_alt
     restart: unless-stopped
     ports:
-      - '6380:6379' # Changed from 6379:6379 to 6380:6379
+      - "6380:6379" # Changed from 6379:6379 to 6380:6379
     volumes:
       - redis_data_alt:/data
       - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf
     command: redis-server /usr/local/etc/redis/redis.conf --appendonly yes
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -60,7 +69,7 @@ services:
     container_name: dnd_adminer_alt
     restart: unless-stopped
     ports:
-      - '8082:8080' # Changed from 8080:8080 to 8082:8080
+      - "8082:8080" # Changed from 8080:8080 to 8082:8080
     environment:
       ADMINER_DEFAULT_SERVER: mysql
     depends_on:
@@ -74,7 +83,7 @@ services:
     container_name: dnd_redis_commander_alt
     restart: unless-stopped
     ports:
-      - '8083:8081' # Changed from 8081:8081 to 8083:8081
+      - "8083:8081" # Changed from 8081:8081 to 8083:8081
     environment:
       REDIS_HOSTS: local:redis:6379
     depends_on:

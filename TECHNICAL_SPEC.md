@@ -273,13 +273,13 @@ PUT    /api/ai/context/:sessionId          # Update AI context
 ```typescript
 interface ConversationContext {
   messages: Array<{
-    role: 'user' | 'assistant' | 'system'
-    content: string
-    timestamp: Date
-  }>
-  gameState: GameState
-  characterContext: CharacterContext[]
-  rulesContext: RulesContext
+    role: "user" | "assistant" | "system";
+    content: string;
+    timestamp: Date;
+  }>;
+  gameState: GameState;
+  characterContext: CharacterContext[];
+  rulesContext: RulesContext;
 }
 
 // Maintain last N messages for token efficiency
@@ -308,22 +308,22 @@ const GMPromptTemplates = {
   Character stats: {characterStats}
   Dice roll: {diceResult}
   Determine if successful and describe the outcome.`,
-}
+};
 ```
 
 ### 3. Response Processing
 
 ```typescript
 interface AIResponse {
-  type: 'narrative' | 'npc_dialogue' | 'rules_decision' | 'combat_resolution'
-  content: string
+  type: "narrative" | "npc_dialogue" | "rules_decision" | "combat_resolution";
+  content: string;
   metadata: {
-    npcName?: string
-    affectedCharacters?: string[]
-    rulesReferences?: string[]
-    nextSteps?: string[]
-  }
-  requiresPlayerAction: boolean
+    npcName?: string;
+    affectedCharacters?: string[];
+    rulesReferences?: string[];
+    nextSteps?: string[];
+  };
+  requiresPlayerAction: boolean;
 }
 ```
 
@@ -334,29 +334,29 @@ interface AIResponse {
 ```typescript
 interface WebSocketEvents {
   // Connection
-  connection: (socket: Socket) => void
-  disconnect: () => void
+  connection: (socket: Socket) => void;
+  disconnect: () => void;
 
   // Game Session
-  'session:join': (sessionId: string) => void
-  'session:leave': (sessionId: string) => void
-  'session:state-update': (state: GameState) => void
+  "session:join": (sessionId: string) => void;
+  "session:leave": (sessionId: string) => void;
+  "session:state-update": (state: GameState) => void;
 
   // Chat
-  'chat:message': (message: GameMessage) => void
-  'chat:typing': (userId: string) => void
+  "chat:message": (message: GameMessage) => void;
+  "chat:typing": (userId: string) => void;
 
   // Dice
-  'dice:roll': (roll: DiceRoll) => void
-  'dice:result': (result: DiceResult) => void
+  "dice:roll": (roll: DiceRoll) => void;
+  "dice:result": (result: DiceResult) => void;
 
   // Turns
-  'turn:change': (turn: TurnInfo) => void
-  'turn:request': (userId: string) => void
+  "turn:change": (turn: TurnInfo) => void;
+  "turn:request": (userId: string) => void;
 
   // AI
-  'ai:response': (response: AIResponse) => void
-  'ai:thinking': (sessionId: string) => void
+  "ai:response": (response: AIResponse) => void;
+  "ai:thinking": (sessionId: string) => void;
 }
 ```
 

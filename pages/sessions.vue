@@ -22,7 +22,7 @@
               type="text"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
               required
-            >
+            />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Max Players</label>
@@ -32,7 +32,7 @@
               min="1"
               max="10"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
           <div class="md:col-span-2">
             <label class="block text-gray-300 mb-2">Description</label>
@@ -156,7 +156,7 @@
             v-if="session.gameMaster.avatar"
             :src="session.gameMaster.avatar"
             class="w-10 h-10 rounded-full"
-          >
+          />
           <div>
             <p class="text-gray-300">Game Master</p>
             <p class="text-white font-semibold">
@@ -227,202 +227,202 @@
 </template>
 
 <script setup>
-const route = useRoute()
-const showCreateForm = ref(false)
-const loading = ref(true)
-const sessions = ref([])
-const activeFilter = ref('all')
-const createError = ref('')
-const sessionRefreshHandle = ref(null)
-const JOINED_SESSIONS_KEY = 'dnd_joined_sessions'
+const route = useRoute();
+const showCreateForm = ref(false);
+const loading = ref(true);
+const sessions = ref([]);
+const activeFilter = ref("all");
+const createError = ref("");
+const sessionRefreshHandle = ref(null);
+const JOINED_SESSIONS_KEY = "dnd_joined_sessions";
 
 const filters = [
-  { label: 'All Sessions', value: 'all' },
-  { label: 'Active', value: 'active' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Available', value: 'available' },
-  { label: 'My Sessions', value: 'mine' },
-]
+  { label: "All Sessions", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Pending", value: "pending" },
+  { label: "Available", value: "available" },
+  { label: "My Sessions", value: "mine" },
+];
 
 const newSession = ref({
-  name: '',
-  description: '',
+  name: "",
+  description: "",
   maxPlayers: 5,
-})
+});
 
 function getStoredJoinedSessions() {
   try {
-    return JSON.parse(localStorage.getItem(JOINED_SESSIONS_KEY) || '{}')
+    return JSON.parse(localStorage.getItem(JOINED_SESSIONS_KEY) || "{}");
   } catch {
-    return {}
+    return {};
   }
 }
 
 function storeJoinedCharacterId(sessionId, characterId) {
-  if (!sessionId || !characterId) return
-  const joinedSessions = getStoredJoinedSessions()
-  joinedSessions[sessionId] = characterId
-  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions))
+  if (!sessionId || !characterId) return;
+  const joinedSessions = getStoredJoinedSessions();
+  joinedSessions[sessionId] = characterId;
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions));
 }
 
 function clearStoredJoinedCharacterId(sessionId) {
-  if (!sessionId) return
+  if (!sessionId) return;
 
-  const joinedSessions = getStoredJoinedSessions()
+  const joinedSessions = getStoredJoinedSessions();
 
   // Use rest destructuring to create a new object without the sessionId key
   // We use '_' as a placeholder for the value we are discarding
-  const { [sessionId]: _, ...updatedSessions } = joinedSessions
+  const { [sessionId]: _, ...updatedSessions } = joinedSessions;
 
-  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(updatedSessions))
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(updatedSessions));
 }
 
 // Filter sessions based on active filter
 const filteredSessions = computed(() => {
-  if (activeFilter.value === 'all') return sessions.value
+  if (activeFilter.value === "all") return sessions.value;
 
   return sessions.value.filter((session) => {
     switch (activeFilter.value) {
-      case 'active':
-        return session.status === 'active'
-      case 'pending':
-        return session.status === 'pending'
-      case 'available':
+      case "active":
+        return session.status === "active";
+      case "pending":
+        return session.status === "pending";
+      case "available":
         return (
-          ['pending', 'active'].includes(session.status) &&
+          ["pending", "active"].includes(session.status) &&
           session.playerCount < session.maxPlayers &&
           !session.isPlayer
-        )
-      case 'mine':
-        return session.isPlayer || session.isGameMaster
+        );
+      case "mine":
+        return session.isPlayer || session.isGameMaster;
       default:
-        return true
+        return true;
     }
-  })
-})
+  });
+});
 
 // Fetch sessions
 onMounted(async () => {
-  if (route.query.create === 'true') {
-    showCreateForm.value = true
+  if (route.query.create === "true") {
+    showCreateForm.value = true;
   }
-  await loadSessions()
+  await loadSessions();
 
   sessionRefreshHandle.value = window.setInterval(() => {
-    loadSessions(false)
-  }, 5000)
-})
+    loadSessions(false);
+  }, 5000);
+});
 
 onBeforeUnmount(() => {
   if (sessionRefreshHandle.value) {
-    window.clearInterval(sessionRefreshHandle.value)
+    window.clearInterval(sessionRefreshHandle.value);
   }
-})
+});
 
 async function loadSessions(showLoading = true) {
   try {
     if (showLoading) {
-      loading.value = true
+      loading.value = true;
     }
-    const data = await $fetch('/api/sessions')
-    sessions.value = data.data || []
+    const data = await $fetch("/api/sessions");
+    sessions.value = data.data || [];
   } catch (error) {
-    console.error('Error loading sessions:', error)
+    console.error("Error loading sessions:", error);
   } finally {
     if (showLoading) {
-      loading.value = false
+      loading.value = false;
     }
   }
 }
 
 async function createSession() {
   try {
-    createError.value = ''
-    const response = await $fetch('/api/sessions', {
-      method: 'POST',
+    createError.value = "";
+    const response = await $fetch("/api/sessions", {
+      method: "POST",
       body: newSession.value,
-    })
+    });
 
-    sessions.value.unshift(response.data)
-    showCreateForm.value = false
-    resetNewSession()
+    sessions.value.unshift(response.data);
+    showCreateForm.value = false;
+    resetNewSession();
   } catch (error) {
-    console.error('Error creating session:', error)
-    createError.value = error.data?.message || 'Failed to create session'
+    console.error("Error creating session:", error);
+    createError.value = error.data?.message || "Failed to create session";
   }
 }
 
 async function joinSession(session) {
   try {
     const response = await $fetch(`/api/sessions/${session.id}/join`, {
-      method: 'POST',
-    })
+      method: "POST",
+    });
 
-    session.isPlayer = true
-    session.playerCount = response.data.playerCount
+    session.isPlayer = true;
+    session.playerCount = response.data.playerCount;
     if (response.data.characterId) {
-      storeJoinedCharacterId(session.id, response.data.characterId)
+      storeJoinedCharacterId(session.id, response.data.characterId);
     }
   } catch (error) {
-    console.error('Error joining session:', error)
-    alert(error.data?.message || 'Failed to join session')
+    console.error("Error joining session:", error);
+    alert(error.data?.message || "Failed to join session");
   }
 }
 
 async function leaveSession(session) {
-  if (!confirm(`Leave session "${session.name}"?`)) return
+  if (!confirm(`Leave session "${session.name}"?`)) return;
 
   try {
     const response = await $fetch(`/api/sessions/${session.id}/join`, {
-      method: 'DELETE',
-    })
+      method: "DELETE",
+    });
 
-    session.isPlayer = false
-    session.playerCount = response.data.playerCount
-    clearStoredJoinedCharacterId(session.id)
+    session.isPlayer = false;
+    session.playerCount = response.data.playerCount;
+    clearStoredJoinedCharacterId(session.id);
   } catch (error) {
-    console.error('Error leaving session:', error)
-    alert(error.data?.message || 'Failed to leave session')
+    console.error("Error leaving session:", error);
+    alert(error.data?.message || "Failed to leave session");
   }
 }
 
 async function deleteSession(session) {
   if (!confirm(`Delete session "${session.name}"? This cannot be undone.`))
-    return
+    return;
 
   try {
     await $fetch(`/api/sessions/${session.id}`, {
-      method: 'DELETE',
-    })
+      method: "DELETE",
+    });
 
-    clearStoredJoinedCharacterId(session.id)
+    clearStoredJoinedCharacterId(session.id);
     sessions.value = sessions.value.filter(
       (existingSession) => existingSession.id !== session.id,
-    )
+    );
   } catch (error) {
-    console.error('Error deleting session:', error)
-    alert(error.data?.message || 'Failed to delete session')
+    console.error("Error deleting session:", error);
+    alert(error.data?.message || "Failed to delete session");
   }
 }
 
 function setFilter(filter) {
-  activeFilter.value = filter
+  activeFilter.value = filter;
 }
 
 function resetNewSession() {
   newSession.value = {
-    name: '',
-    description: '',
+    name: "",
+    description: "",
     maxPlayers: 5,
-  }
+  };
 }
 
 function formatDate(dateString) {
-  const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 </script>

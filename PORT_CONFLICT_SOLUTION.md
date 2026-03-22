@@ -124,7 +124,7 @@ Now supports environment variables for ports:
 
 ```yaml
 ports:
-  - '${DB_PORT:-3306}:3306' # MySQL port configurable via DB_PORT
+  - "${DB_PORT:-3306}:3306" # MySQL port configurable via DB_PORT
 ```
 
 ## Testing Port Availability

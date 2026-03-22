@@ -2,7 +2,7 @@
 export default defineEventHandler(() => {
   return {
     success: true,
-    message: 'Test API endpoint works!',
+    message: "Test API endpoint works!",
     timestamp: new Date().toISOString(),
-  }
-})
+  };
+});

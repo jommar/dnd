@@ -33,7 +33,7 @@
               type="text"
               disabled
               class="w-full rounded border border-gray-700 bg-gray-800/60 px-3 py-2 text-gray-400"
-            >
+            />
           </div>
           <div>
             <label class="mb-2 block text-sm text-gray-300">Race</label>
@@ -69,7 +69,7 @@
               min="1"
               max="20"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white"
-            >
+            />
           </div>
         </div>
 
@@ -81,7 +81,7 @@
               type="number"
               min="0"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white"
-            >
+            />
           </div>
           <div>
             <label class="mb-2 block text-sm text-gray-300">Max HP</label>
@@ -90,7 +90,7 @@
               type="number"
               min="1"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white"
-            >
+            />
           </div>
           <div>
             <label class="mb-2 block text-sm text-gray-300">Armor Class</label>
@@ -99,7 +99,7 @@
               type="number"
               min="1"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white"
-            >
+            />
           </div>
           <div>
             <label class="mb-2 block text-sm text-gray-300">Speed</label>
@@ -108,7 +108,7 @@
               type="number"
               min="0"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white"
-            >
+            />
           </div>
         </div>
 
@@ -123,7 +123,7 @@
               min="1"
               max="30"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-center text-yellow-300"
-            >
+            />
           </div>
         </div>
 
@@ -138,7 +138,7 @@
               min="0"
               max="100"
               class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 text-white"
-            >
+            />
           </div>
         </div>
       </div>
@@ -164,7 +164,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch } from "vue";
 
 const props = defineProps({
   open: {
@@ -191,17 +191,17 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-})
+});
 
-defineEmits(['cancel', 'save'])
+defineEmits(["cancel", "save"]);
 
-const form = ref(createDefaultCharacterForm())
+const form = ref(createDefaultCharacterForm());
 
 function createDefaultCharacterForm() {
   return {
-    name: '',
-    race: 'Human',
-    class: 'Fighter',
+    name: "",
+    race: "Human",
+    class: "Fighter",
     level: 1,
     experience: 0,
     strength: 10,
@@ -214,23 +214,23 @@ function createDefaultCharacterForm() {
     max_hit_points: 10,
     armor_class: 10,
     speed: 30,
-  }
+  };
 }
 
 function syncForm() {
   form.value = {
     ...createDefaultCharacterForm(),
     ...(props.character || {}),
-  }
+  };
 }
 
 watch(
   () => [props.open, props.character],
   () => {
     if (props.open) {
-      syncForm()
+      syncForm();
     }
   },
   { immediate: true },
-)
+);
 </script>

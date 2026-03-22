@@ -23,7 +23,7 @@
               type="text"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
               required
-            >
+            />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Race</label>
@@ -69,7 +69,7 @@
               min="1"
               max="20"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
         </div>
 
@@ -81,7 +81,7 @@
               type="number"
               min="0"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Max HP</label>
@@ -90,7 +90,7 @@
               type="number"
               min="1"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Armor Class</label>
@@ -99,7 +99,7 @@
               type="number"
               min="1"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Speed</label>
@@ -108,7 +108,7 @@
               type="number"
               min="0"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
         </div>
 
@@ -123,7 +123,7 @@
               min="1"
               max="30"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded text-center"
-            >
+            />
           </div>
         </div>
 
@@ -136,7 +136,7 @@
               min="0"
               max="100"
               class="w-full p-2 bg-gray-700 border border-gray-600 rounded"
-            >
+            />
           </div>
           <div>
             <label class="block text-gray-300 mb-2">Background</label>
@@ -268,26 +268,26 @@
 </template>
 
 <script setup>
-const showCharacterForm = ref(false)
-const loading = ref(true)
-const savingCharacter = ref(false)
-const characters = ref([])
-const editingCharacterId = ref('')
+const showCharacterForm = ref(false);
+const loading = ref(true);
+const savingCharacter = ref(false);
+const characters = ref([]);
+const editingCharacterId = ref("");
 
 const attributes = [
-  'strength',
-  'dexterity',
-  'constitution',
-  'intelligence',
-  'wisdom',
-  'charisma',
-]
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+];
 
 function createDefaultCharacterForm() {
   return {
-    name: '',
-    race: 'Human',
-    class: 'Fighter',
+    name: "",
+    race: "Human",
+    class: "Fighter",
     level: 1,
     experience: 0,
     strength: 10,
@@ -300,89 +300,89 @@ function createDefaultCharacterForm() {
     max_hit_points: 10,
     armor_class: 10,
     speed: 30,
-    background: '',
-    personality: '',
-    appearance: '',
-  }
+    background: "",
+    personality: "",
+    appearance: "",
+  };
 }
 
-const characterForm = ref(createDefaultCharacterForm())
+const characterForm = ref(createDefaultCharacterForm());
 
 // Fetch characters
 onMounted(async () => {
-  await loadCharacters()
-})
+  await loadCharacters();
+});
 
 async function loadCharacters() {
   try {
-    loading.value = true
-    const data = await $fetch('/api/characters')
-    characters.value = data.data || []
+    loading.value = true;
+    const data = await $fetch("/api/characters");
+    characters.value = data.data || [];
   } catch (error) {
-    console.error('Error loading characters:', error)
+    console.error("Error loading characters:", error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function saveCharacter() {
   try {
-    savingCharacter.value = true
+    savingCharacter.value = true;
 
     if (editingCharacterId.value) {
       await $fetch(`/api/characters/${editingCharacterId.value}`, {
-        method: 'PUT',
+        method: "PUT",
         body: characterForm.value,
-      })
+      });
     } else {
-      await $fetch('/api/characters/create', {
-        method: 'POST',
+      await $fetch("/api/characters/create", {
+        method: "POST",
         body: characterForm.value,
-      })
+      });
     }
 
-    cancelCharacterForm()
-    await loadCharacters()
+    cancelCharacterForm();
+    await loadCharacters();
   } catch (error) {
-    console.error('Error saving character:', error)
-    alert(error.data?.message || 'Failed to save character')
+    console.error("Error saving character:", error);
+    alert(error.data?.message || "Failed to save character");
   } finally {
-    savingCharacter.value = false
+    savingCharacter.value = false;
   }
 }
 
 function startCreateCharacter() {
-  editingCharacterId.value = ''
-  characterForm.value = createDefaultCharacterForm()
-  showCharacterForm.value = true
+  editingCharacterId.value = "";
+  characterForm.value = createDefaultCharacterForm();
+  showCharacterForm.value = true;
 }
 
 function cancelCharacterForm() {
-  showCharacterForm.value = false
-  editingCharacterId.value = ''
-  characterForm.value = createDefaultCharacterForm()
+  showCharacterForm.value = false;
+  editingCharacterId.value = "";
+  characterForm.value = createDefaultCharacterForm();
 }
 
 function editCharacter(character) {
-  editingCharacterId.value = character.id
+  editingCharacterId.value = character.id;
   characterForm.value = {
     ...createDefaultCharacterForm(),
     ...character,
-  }
-  showCharacterForm.value = true
+  };
+  showCharacterForm.value = true;
 }
 
 async function deleteCharacter(character) {
-  if (!confirm(`Delete ${character.name}? This cannot be undone.`)) return
+  if (!confirm(`Delete ${character.name}? This cannot be undone.`)) return;
 
   try {
     await $fetch(`/api/characters/${character.id}`, {
-      method: 'DELETE',
-    })
-    await loadCharacters()
+      method: "DELETE",
+    });
+    await loadCharacters();
   } catch (error) {
-    console.error('Error deleting character:', error)
-    alert('Failed to delete character')
+    console.error("Error deleting character:", error);
+    alert("Failed to delete character");
   }
 }
 </script>

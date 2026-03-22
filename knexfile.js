@@ -1,27 +1,27 @@
 // Knex.js Configuration for D&D Tabletop Game
 // This file defines database connections for different environments
 
-import { config } from 'dotenv'
-config()
+import { config } from "dotenv";
+config();
 
 // Helper function to parse database URL if provided
 function parseDatabaseUrl() {
   if (process.env.DATABASE_URL) {
-    const url = new URL(process.env.DATABASE_URL)
+    const url = new URL(process.env.DATABASE_URL);
     return {
       host: url.hostname,
       port: url.port || 3308,
       database: url.pathname.substring(1),
       user: url.username,
       password: url.password,
-    }
+    };
   }
-  return null
+  return null;
 }
 
 // Common configuration for all environments
 const commonConfig = {
-  client: 'mysql2',
+  client: "mysql2",
   pool: {
     min: parseInt(process.env.DB_POOL_MIN) || 2,
     max: parseInt(process.env.DB_POOL_MAX) || 10,
@@ -30,44 +30,44 @@ const commonConfig = {
       parseInt(process.env.DB_POOL_ACQUIRE_TIMEOUT) || 30000,
   },
   migrations: {
-    directory: './database/migrations',
-    tableName: 'knex_migrations',
-    extension: 'js',
+    directory: "./database/migrations",
+    tableName: "knex_migrations",
+    extension: "js",
   },
   seeds: {
-    directory: './database/seeds',
-    extension: 'js',
+    directory: "./database/seeds",
+    extension: "js",
   },
-  debug: process.env.DEBUG_SQL_QUERIES === 'true',
-}
+  debug: process.env.DEBUG_SQL_QUERIES === "true",
+};
 
 // Development environment configuration
 const developmentConfig = {
   ...commonConfig,
   connection: parseDatabaseUrl() || {
-    host: process.env.DB_HOST || 'localhost',
+    host: process.env.DB_HOST || "localhost",
     port: parseInt(process.env.DB_PORT) || 3308,
-    database: process.env.DB_NAME || 'dnd_game',
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || 'password',
-    charset: 'utf8mb4',
-    timezone: 'UTC',
+    database: process.env.DB_NAME || "dnd_game",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "password",
+    charset: "utf8mb4",
+    timezone: "UTC",
   },
-}
+};
 
 // Test environment configuration
 const testConfig = {
   ...commonConfig,
   connection: {
-    host: process.env.TEST_DB_HOST || 'localhost',
+    host: process.env.TEST_DB_HOST || "localhost",
     port: parseInt(process.env.TEST_DB_PORT) || 3307,
-    database: process.env.TEST_DB_NAME || 'dnd_game_test',
-    user: process.env.TEST_DB_USER || 'root',
-    password: process.env.TEST_DB_PASSWORD || 'password',
-    charset: 'utf8mb4',
-    timezone: 'UTC',
+    database: process.env.TEST_DB_NAME || "dnd_game_test",
+    user: process.env.TEST_DB_USER || "root",
+    password: process.env.TEST_DB_PASSWORD || "password",
+    charset: "utf8mb4",
+    timezone: "UTC",
   },
-}
+};
 
 // Production environment configuration
 const productionConfig = {
@@ -78,9 +78,9 @@ const productionConfig = {
     database: process.env.DB_NAME,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    charset: 'utf8mb4',
-    timezone: 'UTC',
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+    charset: "utf8mb4",
+    timezone: "UTC",
+    ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
   },
   pool: {
     min: parseInt(process.env.DB_POOL_MIN) || 5,
@@ -89,7 +89,7 @@ const productionConfig = {
     acquireTimeoutMillis:
       parseInt(process.env.DB_POOL_ACQUIRE_TIMEOUT) || 60000,
   },
-}
+};
 
 // Export configurations for different environments
 export default {
@@ -98,8 +98,8 @@ export default {
   production: productionConfig,
 
   // Default environment (used by knex CLI)
-  default: process.env.NODE_ENV || 'development',
-}
+  default: process.env.NODE_ENV || "development",
+};
 
 // ============================================
 // Usage Examples:

@@ -1,7 +1,7 @@
 // POST /api/characters - Create new character
-import { randomUUID } from 'node:crypto'
-import db from '~/lib/db.js'
-import { requireAuth } from '../../middleware/auth.js'
+import { randomUUID } from "node:crypto";
+import db from "~/lib/db.js";
+import { requireAuth } from "../../middleware/auth.js";
 
 function serializeCharacterData(data) {
   return {
@@ -9,62 +9,62 @@ function serializeCharacterData(data) {
     inventory: JSON.stringify(data.inventory ?? {}),
     equipment: JSON.stringify(data.equipment ?? {}),
     spells: JSON.stringify(data.spells ?? []),
-  }
+  };
 }
 
 function normalizeCharacterRecord(character) {
   if (!character) {
-    return character
+    return character;
   }
 
-  for (const field of ['inventory', 'equipment', 'spells']) {
-    const value = character[field]
-    if (typeof value === 'string') {
+  for (const field of ["inventory", "equipment", "spells"]) {
+    const value = character[field];
+    if (typeof value === "string") {
       try {
-        character[field] = JSON.parse(value)
+        character[field] = JSON.parse(value);
       } catch {
-        character[field] = field === 'spells' ? [] : {}
+        character[field] = field === "spells" ? [] : {};
       }
     }
   }
 
-  return character
+  return character;
 }
 
 export default defineEventHandler(async (event) => {
   try {
-    const auth = await requireAuth(event)
-    const userId = auth.userId
-    const body = await readBody(event)
+    const auth = await requireAuth(event);
+    const userId = auth.userId;
+    const body = await readBody(event);
 
     // Validate required fields
-    const requiredFields = ['name', 'race', 'class']
+    const requiredFields = ["name", "race", "class"];
     for (const field of requiredFields) {
       if (!body[field]) {
         throw createError({
           statusCode: 400,
           message: `Missing required field: ${field}`,
-        })
+        });
       }
     }
 
     // Validate attribute ranges (D&D 5e standard: 1-30 for max stats, 1-20 for normal)
     const attributes = [
-      'strength',
-      'dexterity',
-      'constitution',
-      'intelligence',
-      'wisdom',
-      'charisma',
-    ]
+      "strength",
+      "dexterity",
+      "constitution",
+      "intelligence",
+      "wisdom",
+      "charisma",
+    ];
     for (const attr of attributes) {
       if (body[attr] !== undefined) {
-        const value = parseInt(body[attr])
+        const value = parseInt(body[attr]);
         if (isNaN(value) || value < 1 || value > 30) {
           throw createError({
             statusCode: 400,
             message: `${attr} must be between 1 and 30`,
-          })
+          });
         }
       }
     }
@@ -91,28 +91,28 @@ export default defineEventHandler(async (event) => {
       inventory: body.inventory || {},
       equipment: body.equipment || {},
       spells: body.spells || [],
-      background: body.background || '',
-      personality: body.personality || '',
-      appearance: body.appearance || '',
-    }
+      background: body.background || "",
+      personality: body.personality || "",
+      appearance: body.appearance || "",
+    };
 
-    await db('characters').insert(serializeCharacterData(characterData))
+    await db("characters").insert(serializeCharacterData(characterData));
 
-    const newCharacter = await db('characters')
+    const newCharacter = await db("characters")
       .where({ id: characterData.id, user_id: userId })
-      .first()
+      .first();
 
     return {
       success: true,
-      message: 'Character created successfully',
+      message: "Character created successfully",
       data: normalizeCharacterRecord(newCharacter),
-    }
+    };
   } catch (error) {
-    if (error.statusCode) throw error
-    console.error('Error creating character:', error)
+    if (error.statusCode) throw error;
+    console.error("Error creating character:", error);
     throw createError({
       statusCode: 500,
-      message: 'Failed to create character',
-    })
+      message: "Failed to create character",
+    });
   }
-})
+});

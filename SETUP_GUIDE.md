@@ -174,7 +174,7 @@ AI_RATE_LIMIT_MAX_REQUESTS=20
 The `docker-compose.yml` file should be created with:
 
 ```yaml
-version: '3.8'
+version: "3.8"
 
 services:
   mysql:
@@ -187,13 +187,13 @@ services:
       MYSQL_USER: dnd_user
       MYSQL_PASSWORD: dnd_password
     ports:
-      - '3306:3306'
+      - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
     command: --default-authentication-plugin=mysql_native_password
     healthcheck:
-      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       timeout: 20s
       retries: 10
 
@@ -202,7 +202,7 @@ services:
     container_name: dnd_redis
     restart: unless-stopped
     ports:
-      - '6379:6379'
+      - "6379:6379"
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
@@ -233,11 +233,11 @@ Create the Knex configuration file `knexfile.js`:
 
 ```javascript
 // knexfile.js
-require('dotenv').config()
+require("dotenv").config();
 
 module.exports = {
   development: {
-    client: 'mysql2',
+    client: "mysql2",
     connection: {
       host: process.env.DB_HOST,
       port: process.env.DB_PORT,
@@ -250,16 +250,16 @@ module.exports = {
       max: parseInt(process.env.DB_POOL_MAX) || 10,
     },
     migrations: {
-      directory: './database/migrations',
-      tableName: 'knex_migrations',
+      directory: "./database/migrations",
+      tableName: "knex_migrations",
     },
     seeds: {
-      directory: './database/seeds',
+      directory: "./database/seeds",
     },
   },
 
   production: {
-    client: 'mysql2',
+    client: "mysql2",
     connection: {
       host: process.env.DB_HOST,
       port: process.env.DB_PORT,
@@ -272,11 +272,11 @@ module.exports = {
       max: parseInt(process.env.DB_POOL_MAX) || 10,
     },
     migrations: {
-      directory: './database/migrations',
-      tableName: 'knex_migrations',
+      directory: "./database/migrations",
+      tableName: "knex_migrations",
     },
   },
-}
+};
 ```
 
 ### Package.json Scripts

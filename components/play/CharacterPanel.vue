@@ -80,7 +80,7 @@ defineProps({
   },
   selectedCharacterId: {
     type: String,
-    default: '',
+    default: "",
   },
   characters: {
     type: Array,
@@ -94,7 +94,7 @@ defineProps({
     type: Boolean,
     default: false,
   },
-})
+});
 
-defineEmits(['edit', 'update:selectedCharacterId'])
+defineEmits(["edit", "update:selectedCharacterId"]);
 </script>
