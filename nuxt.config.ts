@@ -1,16 +1,12 @@
 // Nuxt 3 Configuration for D&D Tabletop Game
-// https://nuxt.com/docs/api/configuration/nuxt-config
-
 export default defineNuxtConfig({
   devtools: { enabled: true },
 
-  // TypeScript configuration
   typescript: {
     strict: true,
     typeCheck: true,
   },
 
-  // App configuration
   app: {
     head: {
       title: "D&D Tabletop Game - AI-Powered Adventure",
@@ -28,14 +24,23 @@ export default defineNuxtConfig({
     layoutTransition: { name: "layout", mode: "out-in" },
   },
 
-  // Dev server configuration
   devServer: {
     port: process.env.PORT ? parseInt(process.env.PORT) : 3000,
     host: process.env.HOST || "localhost",
   },
 
-  // Runtime configuration (environment variables)
   runtimeConfig: {
+    // Session configuration for nuxt-auth-utils goes here
+    session: {
+      name: process.env.SESSION_COOKIE_NAME || "dnd_session",
+      password:
+        process.env.NUXT_SESSION_PASSWORD ||
+        "a-super-secret-password-that-is-at-least-32-chars-long",
+      cookie: {
+        sameSite: "lax",
+      },
+    },
+
     public: {
       appUrl: process.env.APP_URL || "http://localhost:3000",
       apiUrl: process.env.API_URL || "http://localhost:3000/api",
@@ -53,7 +58,6 @@ export default defineNuxtConfig({
         skipAuth: process.env.SKIP_AUTHENTICATION === "true",
       },
     },
-    // Private keys only available server-side
     jwtSecret: process.env.JWT_SECRET,
     sessionSecret: process.env.SESSION_SECRET,
     googleClientId: process.env.GOOGLE_CLIENT_ID,
@@ -71,11 +75,10 @@ export default defineNuxtConfig({
     redisUrl: process.env.REDIS_URL || "redis://localhost:6379",
   },
 
-  // CSS configuration
   css: ["~/assets/css/main.css"],
 
-  // Modules
-  modules: ["@nuxt/eslint", "@nuxt/ui", "@sidebase/nuxt-session"],
+  // UPDATED: Replaced @sidebase/nuxt-session with nuxt-auth-utils
+  modules: ["@nuxt/eslint", "@nuxt/ui", "nuxt-auth-utils"],
 
   eslint: {
     config: {
@@ -83,70 +86,25 @@ export default defineNuxtConfig({
     },
   },
 
-  // Auth module configuration - disabled for now to fix startup issues
-  // auth: {
-  //   baseURL: process.env.APP_URL || 'http://localhost:3000',
-  //   provider: {
-  //     type: 'auth0',
-  //     // Custom Google OAuth implementation via NextAuth style
-  //     // We'll implement custom auth routes
-  //   },
-  // },
-
-  // Session module configuration
-  session: {
-    enabled: true,
-    cookie: {
-      name: process.env.SESSION_COOKIE_NAME || "dnd_session",
-      options: {
-        httpOnly: true,
-        secure: process.env.SESSION_COOKIE_SECURE === "true",
-        sameSite: "lax",
-        maxAge: process.env.SESSION_MAX_AGE
-          ? parseInt(process.env.SESSION_MAX_AGE)
-          : 86400,
-      },
-    },
-    storage: {
-      type: "redis",
-      options: {
-        url: process.env.REDIS_URL || "redis://localhost:6379",
-        password: process.env.REDIS_PASSWORD,
-        db: process.env.REDIS_DB ? parseInt(process.env.REDIS_DB) : 0,
-        keyPrefix: process.env.REDIS_KEY_PREFIX || "dnd:",
-      },
-    },
-  },
-
-  // Route rules for middleware
   routeRules: {
     "/auth/**": { prerender: false },
     "/api/**": { prerender: false },
   },
 
-  // Compatibility date
   compatibilityDate: "2024-04-03",
 
-  // Vite dev server host allowlist for local and tunnel access
   vite: {
     server: {
       allowedHosts: ["localhost", "127.0.0.1", ".ngrok-free.dev"],
     },
   },
 
-  // Build configuration
-  build: {
-    transpile: [],
-  },
-
-  // Experimental features
   experimental: {
     appManifest: false,
     payloadExtraction: false,
     componentIslands: true,
   },
 
-  // Nitro configuration (server)
   nitro: {
     preset: "node-server",
     serveStatic: true,
