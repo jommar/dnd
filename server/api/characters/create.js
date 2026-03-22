@@ -1,7 +1,7 @@
 // POST /api/characters - Create new character
-import { randomUUID } from 'node:crypto';
-import db from '~/lib/db.js';
-import { requireAuth } from '../../middleware/auth.js';
+import { randomUUID } from "node:crypto";
+import db from "~/lib/db.js";
+import { requireAuth } from "../../middleware/auth.js";
 
 function serializeCharacterData(data) {
   return {
@@ -17,13 +17,13 @@ function normalizeCharacterRecord(character) {
     return character;
   }
 
-  for (const field of ['inventory', 'equipment', 'spells']) {
+  for (const field of ["inventory", "equipment", "spells"]) {
     const value = character[field];
-    if (typeof value === 'string') {
+    if (typeof value === "string") {
       try {
         character[field] = JSON.parse(value);
       } catch {
-        character[field] = field === 'spells' ? [] : {};
+        character[field] = field === "spells" ? [] : {};
       }
     }
   }
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody(event);
 
     // Validate required fields
-    const requiredFields = ['name', 'race', 'class'];
+    const requiredFields = ["name", "race", "class"];
     for (const field of requiredFields) {
       if (!body[field]) {
         throw createError({
@@ -49,7 +49,14 @@ export default defineEventHandler(async (event) => {
     }
 
     // Validate attribute ranges (D&D 5e standard: 1-30 for max stats, 1-20 for normal)
-    const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+    const attributes = [
+      "strength",
+      "dexterity",
+      "constitution",
+      "intelligence",
+      "wisdom",
+      "charisma",
+    ];
     for (const attr of attributes) {
       if (body[attr] !== undefined) {
         const value = parseInt(body[attr]);
@@ -84,28 +91,28 @@ export default defineEventHandler(async (event) => {
       inventory: body.inventory || {},
       equipment: body.equipment || {},
       spells: body.spells || [],
-      background: body.background || '',
-      personality: body.personality || '',
-      appearance: body.appearance || '',
+      background: body.background || "",
+      personality: body.personality || "",
+      appearance: body.appearance || "",
     };
 
-    await db('characters').insert(serializeCharacterData(characterData));
+    await db("characters").insert(serializeCharacterData(characterData));
 
-    const newCharacter = await db('characters')
+    const newCharacter = await db("characters")
       .where({ id: characterData.id, user_id: userId })
       .first();
 
     return {
       success: true,
-      message: 'Character created successfully',
+      message: "Character created successfully",
       data: normalizeCharacterRecord(newCharacter),
     };
   } catch (error) {
     if (error.statusCode) throw error;
-    console.error('Error creating character:', error);
+    console.error("Error creating character:", error);
     throw createError({
       statusCode: 500,
-      message: 'Failed to create character',
+      message: "Failed to create character",
     });
   }
 });

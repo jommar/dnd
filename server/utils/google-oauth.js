@@ -3,8 +3,8 @@ export function getGoogleCallbackUrl(event, config) {
 
   try {
     const requestUrl = getRequestURL(event);
-    return new URL('/api/auth/google/callback', requestUrl.origin).toString();
+    return new URL("/api/auth/google/callback", requestUrl.origin).toString();
   } catch {
-    return new URL('/api/auth/google/callback', fallbackOrigin).toString();
+    return new URL("/api/auth/google/callback", fallbackOrigin).toString();
   }
 }

@@ -5,6 +5,7 @@ A Nuxt 3 web app for lightweight D&D sessions with character management, session
 ## 🎯 Project Vision
 
 Create an accessible, AI-powered D&D experience where players can:
+
 - Join game sessions with friends or strangers
 - Create and manage D&D characters
 - Interact with an intelligent AI Game Master
@@ -14,12 +15,14 @@ Create an accessible, AI-powered D&D experience where players can:
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Node.js 18.x or higher
 - Docker and Docker Compose
 - Google Cloud account (for OAuth)
 - OpenRouter account (for AI)
 
 ### Installation
+
 ```bash
 # 1. Clone the project
 git clone <repository-url>
@@ -44,6 +47,7 @@ npm run dev
 ```
 
 ### Access the Application
+
 - Open browser to the configured app URL or local dev port
 - If `SKIP_AUTHENTICATION=true`, the app uses a demo user for MVP flows
 - Create your first character
@@ -51,6 +55,7 @@ npm run dev
 - Open the play screen and use the dice roller / mock AI GM
 
 ### Multiplayer Play
+
 1. Start the app and make sure both players can reach the same URL.
 2. Log in with separate Google accounts.
 3. Each player creates a character from the Characters page.
@@ -60,6 +65,7 @@ npm run dev
 7. Use the shared Game Chat in the play screen to talk and coordinate actions.
 
 Notes:
+
 - Session chat is shared per session and refreshes automatically.
 - Messages are labeled with the selected character name.
 - The AI Game Master response path is still mock-based for now.
@@ -91,12 +97,14 @@ dnd-game/
 ## 📚 Documentation
 
 ### [PROJECT_PLAN.md](PROJECT_PLAN.md)
+
 - Complete project overview and architecture
 - Feature tracking with status indicators
 - Implementation phases and timeline
 - Progress dashboard and success metrics
 
 ### [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md)
+
 - Database schema with table definitions
 - API endpoint specifications
 - Component architecture
@@ -105,6 +113,7 @@ dnd-game/
 - Security considerations
 
 ### [SETUP_GUIDE.md](SETUP_GUIDE.md)
+
 - Step-by-step setup instructions
 - Environment configuration
 - Docker Compose setup
@@ -113,6 +122,7 @@ dnd-game/
 - Troubleshooting guide
 
 ### [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md)
+
 - Detailed user stories and acceptance criteria
 - Feature prioritization (P0-P3)
 - Technical requirements and dependencies
@@ -122,6 +132,7 @@ dnd-game/
 ## 🛠️ Tech Stack
 
 ### Frontend & Backend
+
 - **Nuxt 3** - Full-stack framework with SSR
 - **TypeScript** - Type safety and better developer experience
 - **Vue 3** - Progressive JavaScript framework
@@ -129,27 +140,32 @@ dnd-game/
 - **Nuxt UI** - Component library for Nuxt
 
 ### Database & ORM
+
 - **MySQL** - Relational database
 - **Knex.js** - SQL query builder
 - **Redis** - Session storage and caching
 
 ### Authentication
+
 - **Google OAuth 2.0** - User authentication
 - **Nuxt Auth** - Authentication module for Nuxt
 - **JWT** - JSON Web Tokens for API authentication
 
 ### AI Integration
+
 - **OpenRouter API** - AI model aggregation platform
 - **GPT-4 Turbo** - Primary AI model for Game Master
 - **Prompt Engineering** - Custom prompts for D&D gameplay
 
 ### Infrastructure
+
 - **Docker Compose** - Container orchestration
 - **MySQL 8.0** - Database container
 - **Redis 7** - Cache and session store
 - **Environment Variables** - Configuration management
 
 ### Development Tooling
+
 - **ESLint** - Code linting and quality enforcement
 - **Prettier** - Code formatting and consistency
 - **Husky** - Git hooks for commit validation
@@ -159,12 +175,14 @@ dnd-game/
 ## 🎮 Core Features
 
 ### ✅ Phase 1: Foundation (Completed)
+
 - [x] Project documentation and planning
 - [x] Technical specifications
 - [x] Environment configuration
 - [x] Setup guides and procedures
 
 ### 🔄 Phase 2: Implementation (In Progress)
+
 - [x] Nuxt 3 project setup
 - [x] Docker Compose configuration
 - [~] Google OAuth authentication
@@ -174,6 +192,7 @@ dnd-game/
 - [x] Basic game session management
 
 ### 📋 Phase 3: AI Integration (Planned)
+
 - [ ] OpenRouter API integration
 - [~] AI Game Master implementation
 - [~] Session chat for multiplayer play
@@ -181,6 +200,7 @@ dnd-game/
 - [ ] Game state persistence
 
 ### 🚀 Phase 4: Enhanced Features (Future)
+
 - [ ] Advanced character creation
 - [ ] Combat system
 - [ ] Inventory management
@@ -191,6 +211,7 @@ dnd-game/
 ## 🔧 Development
 
 ### Available Scripts
+
 ```bash
 # Development
 npm run dev              # Start development server
@@ -222,6 +243,7 @@ npm run test:coverage    # Generate test coverage
 ```
 
 ### Development Workflow
+
 1. **Start services**: `npm run docker:up`
 2. **Run migrations**: `npm run db:migrate`
 3. **Start dev server**: `npm run dev`
@@ -233,17 +255,20 @@ npm run test:coverage    # Generate test coverage
 ## 📊 Progress Tracking
 
 ### Current Status
+
 - **Overall Completion**: MVP foundation in place
 - **Working Now**: Google OAuth login, character CRUD, dice rolling, session create/list/join/leave, shared session chat, play screen, mock AI GM responses
 - **Partially Working**: multiplayer play uses session-backed polling instead of realtime sockets
 - **Not Yet Implemented**: turn management, full game state persistence, real OpenRouter integration
 
 ### Feature Status
+
 See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status indicators (🟢 Not Started / 🟡 In Progress / ✅ Completed / 🔴 Blocked).
 
 ## 🤝 Contributing
 
 ### Getting Started
+
 1. Read all documentation files
 2. Set up development environment
 3. Pick an issue from the backlog
@@ -253,6 +278,7 @@ See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status
 7. Submit pull request
 
 ### Code Standards
+
 - Follow TypeScript best practices
 - Use Vue 3 Composition API
 - Write meaningful commit messages
@@ -262,12 +288,14 @@ See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status
 ## 🚨 Troubleshooting
 
 ### Common Issues
+
 1. **Database connection failed**: Check Docker containers are running
 2. **Google OAuth not working**: Verify credentials in .env file
 3. **AI API errors**: Check OpenRouter API key and billing
 4. **Port conflicts**: Change PORT in .env file
 
 ### Getting Help
+
 - Check the [SETUP_GUIDE.md](SETUP_GUIDE.md) troubleshooting section
 - Review error logs in Docker containers
 - Verify all environment variables are set
@@ -276,6 +304,7 @@ See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status
 ## 📈 Roadmap
 
 ### Short-term (Next 4 weeks)
+
 - Complete foundation setup
 - Implement authentication
 - Build character creation
@@ -283,6 +312,7 @@ See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status
 - Create basic game sessions
 
 ### Medium-term (Next 8 weeks)
+
 - Integrate AI Game Master
 - Implement real-time chat
 - Add turn management
@@ -290,6 +320,7 @@ See [PROJECT_PLAN.md](PROJECT_PLAN.md) for detailed feature tracking with status
 - Enhance UI/UX
 
 ### Long-term (Next 12 weeks)
+
 - Add combat system
 - Implement inventory management
 - Create spell system
@@ -310,19 +341,24 @@ This project is proprietary. All rights reserved.
 ## 📞 Contact
 
 For questions or support:
+
 - **Project Lead**: [Your Name]
 - **Technical Lead**: [Your Name]
 - **Documentation**: Complete in `/mnt/ai/dnd/`
 
 ---
-*Last Updated: 2026-03-21*  
-*Project Version: 1.0.0*
+
+_Last Updated: 2026-03-21_  
+_Project Version: 1.0.0_
+
 ## 📝 Documentation Updates
 
 ### Documentation Update Checklist
+
 When making changes to the project, ensure documentation is updated:
 
 **Before committing changes**:
+
 - [ ] Update relevant documentation files (see below)
 - [ ] Update "Last Updated" timestamps
 - [ ] Verify all links and references work
@@ -330,21 +366,23 @@ When making changes to the project, ensure documentation is updated:
 
 **Documentation files to update based on changes**:
 
-| Change Type | Files to Update | Commit Message Example |
-|-------------|----------------|------------------------|
-| **New Feature** | `FEATURE_BACKLOG.md`, `PROJECT_PLAN.md`, `TECHNICAL_SPEC.md` | `docs(plan): update documentation for [feature-name]` |
-| **API Changes** | `TECHNICAL_SPEC.md`, `SETUP_GUIDE.md` | `docs(spec): update API documentation for [endpoint]` |
-| **Setup Changes** | `SETUP_GUIDE.md`, `.env.example` | `docs(setup): update environment configuration` |
-| **Dependency Updates** | `README.md`, `SETUP_GUIDE.md` | `docs(deps): update tech stack documentation` |
-| **Architecture Changes** | `TECHNICAL_SPEC.md`, `PROJECT_PLAN.md` | `docs(arch): update architecture documentation` |
+| Change Type              | Files to Update                                              | Commit Message Example                                |
+| ------------------------ | ------------------------------------------------------------ | ----------------------------------------------------- |
+| **New Feature**          | `FEATURE_BACKLOG.md`, `PROJECT_PLAN.md`, `TECHNICAL_SPEC.md` | `docs(plan): update documentation for [feature-name]` |
+| **API Changes**          | `TECHNICAL_SPEC.md`, `SETUP_GUIDE.md`                        | `docs(spec): update API documentation for [endpoint]` |
+| **Setup Changes**        | `SETUP_GUIDE.md`, `.env.example`                             | `docs(setup): update environment configuration`       |
+| **Dependency Updates**   | `README.md`, `SETUP_GUIDE.md`                                | `docs(deps): update tech stack documentation`         |
+| **Architecture Changes** | `TECHNICAL_SPEC.md`, `PROJECT_PLAN.md`                       | `docs(arch): update architecture documentation`       |
 
 ### Documentation Standards
+
 - Follow conventions in `DOCUMENTATION_GUIDE.md`
 - Use consistent commit messages (see `COMMIT_CONVENTIONS.md`)
 - Update progress tracking in `PROJECT_PLAN.md`
 - Keep all examples tested and working
 
 ### Quick Reference
+
 - **Commit Conventions**: See `COMMIT_CONVENTIONS.md`
 - **Documentation Guide**: See `DOCUMENTATION_GUIDE.md`
 - **Project Plan**: See `PROJECT_PLAN.md` for feature tracking

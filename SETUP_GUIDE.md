@@ -3,12 +3,14 @@
 ## Prerequisites
 
 ### System Requirements
+
 - **Node.js**: 18.x or higher
 - **npm**: 9.x or higher (or yarn/pnpm)
 - **Docker**: 20.x or higher (with Docker Compose)
 - **Git**: For version control
 
 ### Recommended Development Environment
+
 - **VS Code** with extensions:
   - Vue Language Features (Volar)
   - TypeScript Vue Plugin (Volar)
@@ -20,6 +22,7 @@
 ## Quick Start
 
 ### 1. Clone and Navigate
+
 ```bash
 # Clone the repository (when available)
 # For now, navigate to the project directory
@@ -27,6 +30,7 @@ cd /mnt/ai/dnd
 ```
 
 ### 2. Environment Setup
+
 ```bash
 # Copy the environment template
 cp .env.example .env
@@ -36,6 +40,7 @@ cp .env.example .env
 ```
 
 ### 3. Start Database with Docker
+
 ```bash
 # Start MySQL and Redis containers
 docker-compose up -d
@@ -45,6 +50,7 @@ docker-compose ps
 ```
 
 ### 4. Install Dependencies
+
 ```bash
 # Install Node.js dependencies
 npm install
@@ -54,6 +60,7 @@ npm install
 ```
 
 ### 5. Database Setup
+
 ```bash
 # Run database migrations
 npm run db:migrate
@@ -63,12 +70,14 @@ npm run db:seed
 ```
 
 ### 6. Start Development Server
+
 ```bash
 # Start Nuxt development server
 npm run dev
 ```
 
 ### 7. Access the Application
+
 - Open browser to: http://localhost:3000
 - The application should be running
 
@@ -178,13 +187,13 @@ services:
       MYSQL_USER: dnd_user
       MYSQL_PASSWORD: dnd_password
     ports:
-      - "3306:3306"
+      - '3306:3306'
     volumes:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
     command: --default-authentication-plugin=mysql_native_password
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
       timeout: 20s
       retries: 10
 
@@ -193,7 +202,7 @@ services:
     container_name: dnd_redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - '6379:6379'
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
@@ -204,11 +213,13 @@ volumes:
 ```
 
 Create the initialization script:
+
 ```bash
 mkdir -p docker/mysql
 ```
 
 Create `docker/mysql/init.sql`:
+
 ```sql
 -- Create application user with limited privileges
 CREATE USER IF NOT EXISTS 'dnd_user'@'%' IDENTIFIED BY 'dnd_password';
@@ -222,7 +233,7 @@ Create the Knex configuration file `knexfile.js`:
 
 ```javascript
 // knexfile.js
-require('dotenv').config();
+require('dotenv').config()
 
 module.exports = {
   development: {
@@ -246,7 +257,7 @@ module.exports = {
       directory: './database/seeds',
     },
   },
-  
+
   production: {
     client: 'mysql2',
     connection: {
@@ -265,7 +276,7 @@ module.exports = {
       tableName: 'knex_migrations',
     },
   },
-};
+}
 ```
 
 ### Package.json Scripts
@@ -302,6 +313,7 @@ Add these scripts to your `package.json`:
 ## Development Workflow
 
 ### 1. Starting Development
+
 ```bash
 # Start all services
 npm run docker:up
@@ -309,6 +321,7 @@ npm run dev
 ```
 
 ### 2. Database Changes
+
 ```bash
 # Create a new migration
 npm run db:create-migration create_users_table
@@ -325,6 +338,7 @@ npm run db:seed
 ```
 
 ### 3. Code Quality
+
 ```bash
 # Run linter
 npm run lint
@@ -337,6 +351,7 @@ npm run format
 ```
 
 ### 4. Testing
+
 ```bash
 # Run tests
 npm run test
@@ -388,6 +403,7 @@ dnd-game/
 ## Common Issues & Troubleshooting
 
 ### 1. Database Connection Issues
+
 ```bash
 # Check if MySQL container is running
 docker-compose ps
@@ -401,7 +417,9 @@ mysql -h 127.0.0.1 -P 3306 -u root -p
 ```
 
 ### 2. Port Conflicts
+
 If port 3000 is already in use:
+
 ```bash
 # Change PORT in .env file
 PORT=3001
@@ -411,6 +429,7 @@ lsof -ti:3000 | xargs kill -9
 ```
 
 ### 3. Missing Dependencies
+
 ```bash
 # Clear npm cache and reinstall
 rm -rf node_modules package-lock.json
@@ -419,6 +438,7 @@ npm install
 ```
 
 ### 4. Migration Errors
+
 ```bash
 # Rollback all migrations and start fresh
 npm run db:migrate:rollback -- --all
@@ -430,6 +450,7 @@ npm run db:migrate
 ```
 
 ### 5. Redis Connection Issues
+
 ```bash
 # Check Redis container
 docker-compose logs redis
@@ -442,22 +463,26 @@ redis-cli -h localhost -p 6379 ping
 ## Development Tips
 
 ### 1. Hot Reload
+
 - Nuxt supports hot module replacement (HMR)
 - Changes to Vue components update without full page reload
 - Server API changes require server restart
 
 ### 2. Debugging
+
 - Use `console.log` for server-side debugging
 - Use Vue DevTools for client-side debugging
 - Check browser console for errors
 - Monitor Docker container logs
 
 ### 3. Database Management
+
 - Use MySQL Workbench or TablePlus for GUI management
 - Or use command line: `mysql -u root -p dnd_game`
 - Regular backups: `docker exec dnd_mysql mysqldump -u root -ppassword dnd_game > backup.sql`
 
 ### 4. Environment Management
+
 - Never commit `.env` to version control
 - Use `.env.example` as template
 - Different environments: `.env.development`, `.env.production`
@@ -486,5 +511,6 @@ For production deployment, additional steps are needed:
 Refer to the `DEPLOYMENT.md` file (to be created) for detailed production deployment instructions.
 
 ---
-*Last Updated: 2026-03-21*  
-*Document Version: 1.0*
+
+_Last Updated: 2026-03-21_  
+_Document Version: 1.0_
