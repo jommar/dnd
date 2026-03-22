@@ -1,22 +1,57 @@
 // Character CRUD operations
-import db from '~/lib/db.js';
-import { requireAuth } from '../../middleware/auth.js';
+import db from "~/lib/db.js";
+import { requireAuth } from "../../middleware/auth.js";
 
 const characterFields = [
-  'id', 'user_id', 'name', 'race', 'class', 'level', 'experience',
-  'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
-  'hit_points', 'max_hit_points', 'armor_class', 'speed',
-  'inventory', 'equipment', 'spells',
-  'background', 'personality', 'appearance',
-  'created_at', 'updated_at',
+  "id",
+  "user_id",
+  "name",
+  "race",
+  "class",
+  "level",
+  "experience",
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+  "hit_points",
+  "max_hit_points",
+  "armor_class",
+  "speed",
+  "inventory",
+  "equipment",
+  "spells",
+  "background",
+  "personality",
+  "appearance",
+  "created_at",
+  "updated_at",
 ];
 
 const updatableFields = [
-  'name', 'race', 'class', 'level', 'experience',
-  'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
-  'hit_points', 'max_hit_points', 'armor_class', 'speed',
-  'inventory', 'equipment', 'spells',
-  'background', 'personality', 'appearance',
+  "name",
+  "race",
+  "class",
+  "level",
+  "experience",
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+  "hit_points",
+  "max_hit_points",
+  "armor_class",
+  "speed",
+  "inventory",
+  "equipment",
+  "spells",
+  "background",
+  "personality",
+  "appearance",
 ];
 
 function serializeCharacterData(data) {
@@ -42,13 +77,13 @@ function normalizeCharacterRecord(character) {
     return character;
   }
 
-  for (const field of ['inventory', 'equipment', 'spells']) {
+  for (const field of ["inventory", "equipment", "spells"]) {
     const value = character[field];
-    if (typeof value === 'string') {
+    if (typeof value === "string") {
       try {
         character[field] = JSON.parse(value);
       } catch {
-        character[field] = field === 'spells' ? [] : {};
+        character[field] = field === "spells" ? [] : {};
       }
     }
   }
@@ -57,7 +92,14 @@ function normalizeCharacterRecord(character) {
 }
 
 function validateAttributes(data) {
-  const attributes = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+  const attributes = [
+    "strength",
+    "dexterity",
+    "constitution",
+    "intelligence",
+    "wisdom",
+    "charisma",
+  ];
 
   for (const attr of attributes) {
     if (data[attr] !== undefined) {
@@ -82,12 +124,12 @@ export default defineEventHandler(async (event) => {
     if (!characterId) {
       throw createError({
         statusCode: 400,
-        message: 'Character ID required',
+        message: "Character ID required",
       });
     }
 
-    if (method === 'GET') {
-      const character = await db('characters')
+    if (method === "GET") {
+      const character = await db("characters")
         .select(...characterFields)
         .where({ id: characterId, user_id: userId })
         .first();
@@ -95,7 +137,7 @@ export default defineEventHandler(async (event) => {
       if (!character) {
         throw createError({
           statusCode: 404,
-          message: 'Character not found',
+          message: "Character not found",
         });
       }
 
@@ -105,7 +147,7 @@ export default defineEventHandler(async (event) => {
       };
     }
 
-    if (method === 'PUT') {
+    if (method === "PUT") {
       const body = await readBody(event);
       const updateData = {};
 
@@ -117,7 +159,7 @@ export default defineEventHandler(async (event) => {
 
       validateAttributes(updateData);
 
-      const updatedCount = await db('characters')
+      const updatedCount = await db("characters")
         .where({ id: characterId, user_id: userId })
         .update({
           ...serializeCharacterData(updateData),
@@ -127,11 +169,11 @@ export default defineEventHandler(async (event) => {
       if (updatedCount === 0) {
         throw createError({
           statusCode: 404,
-          message: 'Character not found',
+          message: "Character not found",
         });
       }
 
-      const character = await db('characters')
+      const character = await db("characters")
         .select(...characterFields)
         .where({ id: characterId, user_id: userId })
         .first();
@@ -139,45 +181,45 @@ export default defineEventHandler(async (event) => {
       if (!character) {
         throw createError({
           statusCode: 404,
-          message: 'Character not found',
+          message: "Character not found",
         });
       }
 
       return {
         success: true,
-        message: 'Character updated successfully',
+        message: "Character updated successfully",
         data: normalizeCharacterRecord(character),
       };
     }
 
-    if (method === 'DELETE') {
-      const deletedCount = await db('characters')
+    if (method === "DELETE") {
+      const deletedCount = await db("characters")
         .where({ id: characterId, user_id: userId })
         .del();
 
       if (deletedCount === 0) {
         throw createError({
           statusCode: 404,
-          message: 'Character not found',
+          message: "Character not found",
         });
       }
 
       return {
         success: true,
-        message: 'Character deleted successfully',
+        message: "Character deleted successfully",
       };
     }
 
     throw createError({
       statusCode: 405,
-      message: 'Method not allowed',
+      message: "Method not allowed",
     });
   } catch (error) {
     if (error.statusCode) throw error;
-    console.error('Error handling character request:', error);
+    console.error("Error handling character request:", error);
     throw createError({
       statusCode: 500,
-      message: 'Failed to handle character request',
+      message: "Failed to handle character request",
     });
   }
 });

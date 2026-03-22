@@ -5,25 +5,38 @@
       <div class="flex justify-between items-center">
         <div>
           <h4 class="font-bold text-white">{{ selectedCharacter.name }}</h4>
-          <p class="text-gray-300 text-sm">{{ selectedCharacter.race }} {{ selectedCharacter.class }} - Level {{ selectedCharacter.level }}</p>
+          <p class="text-gray-300 text-sm">
+            {{ selectedCharacter.race }} {{ selectedCharacter.class }} - Level
+            {{ selectedCharacter.level }}
+          </p>
         </div>
         <div class="text-right">
-          <div class="text-sm text-gray-400">HP: {{ selectedCharacter.hit_points }}/{{ selectedCharacter.max_hit_points }}</div>
-          <div class="text-sm text-gray-400">AC: {{ selectedCharacter.armor_class }}</div>
+          <div class="text-sm text-gray-400">
+            HP: {{ selectedCharacter.hit_points }}/{{
+              selectedCharacter.max_hit_points
+            }}
+          </div>
+          <div class="text-sm text-gray-400">
+            AC: {{ selectedCharacter.armor_class }}
+          </div>
         </div>
       </div>
 
       <div class="grid grid-cols-3 gap-2">
         <div v-for="attr in attributes" :key="attr" class="text-center">
-          <div class="text-xs text-gray-400">{{ attr.slice(0, 3).toUpperCase() }}</div>
-          <div class="text-lg font-bold text-yellow-400">{{ selectedCharacter[attr] }}</div>
+          <div class="text-xs text-gray-400">
+            {{ attr.slice(0, 3).toUpperCase() }}
+          </div>
+          <div class="text-lg font-bold text-yellow-400">
+            {{ selectedCharacter[attr] }}
+          </div>
         </div>
       </div>
 
       <div class="flex flex-wrap gap-2 pt-1">
         <button
-          @click="$emit('edit')"
           class="rounded bg-yellow-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-yellow-700"
+          @click="$emit('edit')"
         >
           Edit Stats
         </button>
@@ -37,7 +50,11 @@
           @change="$emit('update:selectedCharacterId', $event.target.value)"
         >
           <option value="">Select Character</option>
-          <option v-for="character in characters" :key="character.id" :value="character.id">
+          <option
+            v-for="character in characters"
+            :key="character.id"
+            :value="character.id"
+          >
             {{ character.name }}
           </option>
         </select>
@@ -45,7 +62,10 @@
     </div>
     <div v-else class="text-center py-4">
       <p class="text-gray-300 mb-4">No character selected</p>
-      <NuxtLink to="/characters" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded transition">
+      <NuxtLink
+        to="/characters"
+        class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded transition"
+      >
         Create Character
       </NuxtLink>
     </div>
@@ -60,7 +80,7 @@ defineProps({
   },
   selectedCharacterId: {
     type: String,
-    default: '',
+    default: "",
   },
   characters: {
     type: Array,
@@ -74,7 +94,7 @@ defineProps({
     type: Boolean,
     default: false,
   },
-})
+});
 
-defineEmits(['edit', 'update:selectedCharacterId'])
+defineEmits(["edit", "update:selectedCharacterId"]);
 </script>

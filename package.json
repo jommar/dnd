@@ -37,7 +37,6 @@
   },
   "dependencies": {
     "@nuxt/ui": "^2.0.0",
-    "@sidebase/nuxt-session": "^0.2.0-beta.1",
     "axios": "^1.6.0",
     "dotenv": "^16.3.0",
     "google-auth-library": "^10.6.2",
@@ -45,6 +44,7 @@
     "knex": "^3.0.0",
     "mysql2": "^3.0.0",
     "nuxt": "^3.8.0",
+    "nuxt-auth-utils": "^0.5.29",
     "openai": "^4.0.0",
     "redis": "^4.6.0",
     "socket.io": "^4.7.0",
@@ -57,7 +57,8 @@
     "@commitlint/cli": "^19.0.0",
     "@commitlint/config-conventional": "^19.0.0",
     "@nuxt/devtools": "^1.0.0",
-    "@nuxt/eslint-config": "^0.2.0",
+    "@nuxt/eslint": "^1.15.2",
+    "@nuxt/eslint-config": "^1.15.2",
     "@nuxt/test-utils": "^3.10.0",
     "@nuxt/typescript-build": "^3.0.0",
     "@playwright/test": "^1.40.0",
@@ -68,12 +69,13 @@
     "commitizen": "^4.3.0",
     "conventional-changelog-cli": "^4.0.0",
     "cz-conventional-changelog": "^3.3.0",
-    "eslint": "^8.0.0",
+    "eslint": "^10.1.0",
     "husky": "^8.0.0",
     "lint-staged": "^15.0.0",
     "markdown-link-check": "^3.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.0.0",
+    "typescript-eslint": "^8.57.1",
     "vitest": "^3.2.0",
     "vue-tsc": "^2.0.0"
   },
@@ -81,6 +83,12 @@
     "commitizen": {
       "path": "./node_modules/cz-conventional-changelog"
     }
+  },
+  "lint-staged": {
+    "*.{js,ts,vue}": [
+      "eslint --fix",
+      "prettier --write"
+    ]
   },
   "engines": {
     "node": ">=18.0.0",
@@ -101,12 +109,9 @@
   ],
   "author": "D&D Tabletop Game Team",
   "license": "UNLICENSED",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/your-username/dnd-tabletop-game.git"
-  },
+  "repository": null,
   "bugs": {
-    "url": "https://github.com/your-username/dnd-tabletop-game/issues"
+    "url": "https://github.com/jommar/dnd-tabletop-game/issues"
   },
-  "homepage": "https://github.com/your-username/dnd-tabletop-game#readme"
+  "homepage": "https://github.com/jommar/dnd-tabletop-game#readme"
 }

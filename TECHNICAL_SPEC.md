@@ -5,6 +5,7 @@
 ### Tables Overview
 
 #### 1. users
+
 ```sql
 CREATE TABLE users (
   id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
@@ -20,6 +21,7 @@ CREATE TABLE users (
 ```
 
 #### 2. characters
+
 ```sql
 CREATE TABLE characters (
   id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
@@ -29,7 +31,7 @@ CREATE TABLE characters (
   class VARCHAR(50) NOT NULL,
   level INT DEFAULT 1,
   experience INT DEFAULT 0,
-  
+
   -- Core attributes
   strength INT NOT NULL DEFAULT 10,
   dexterity INT NOT NULL DEFAULT 10,
@@ -37,31 +39,32 @@ CREATE TABLE characters (
   intelligence INT NOT NULL DEFAULT 10,
   wisdom INT NOT NULL DEFAULT 10,
   charisma INT NOT NULL DEFAULT 10,
-  
+
   -- Derived stats
   hit_points INT NOT NULL DEFAULT 10,
   max_hit_points INT NOT NULL DEFAULT 10,
   armor_class INT NOT NULL DEFAULT 10,
   speed INT NOT NULL DEFAULT 30,
-  
+
   -- Inventory (JSON for flexibility)
   inventory JSON DEFAULT (JSON_OBJECT()),
   equipment JSON DEFAULT (JSON_OBJECT()),
   spells JSON DEFAULT (JSON_ARRAY()),
-  
+
   -- Metadata
   background TEXT,
   personality TEXT,
   appearance TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_user_id (user_id)
 );
 ```
 
 #### 3. game_sessions
+
 ```sql
 CREATE TABLE game_sessions (
   id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
@@ -75,7 +78,7 @@ CREATE TABLE game_sessions (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   started_at TIMESTAMP NULL,
   ended_at TIMESTAMP NULL,
-  
+
   FOREIGN KEY (game_master_id) REFERENCES users(id),
   INDEX idx_status (status),
   INDEX idx_game_master (game_master_id)
@@ -83,6 +86,7 @@ CREATE TABLE game_sessions (
 ```
 
 #### 4. session_players
+
 ```sql
 CREATE TABLE session_players (
   session_id VARCHAR(36) NOT NULL,
@@ -91,7 +95,7 @@ CREATE TABLE session_players (
   joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   is_ready BOOLEAN DEFAULT FALSE,
   turn_order INT,
-  
+
   PRIMARY KEY (session_id, user_id),
   FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -102,6 +106,7 @@ CREATE TABLE session_players (
 ```
 
 #### 5. game_messages
+
 ```sql
 CREATE TABLE game_messages (
   id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
@@ -114,7 +119,7 @@ CREATE TABLE game_messages (
   metadata JSON DEFAULT (JSON_OBJECT()), -- dice results, action details, etc.
   sequence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
   created_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6),
-  
+
   FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE,
   FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL,
   FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE SET NULL,
@@ -124,6 +129,7 @@ CREATE TABLE game_messages (
 ```
 
 #### 6. dice_rolls
+
 ```sql
 CREATE TABLE dice_rolls (
   id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
@@ -135,7 +141,7 @@ CREATE TABLE dice_rolls (
   total INT NOT NULL,
   reason TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (character_id) REFERENCES characters(id),
@@ -145,6 +151,7 @@ CREATE TABLE dice_rolls (
 ```
 
 #### 7. ai_context
+
 ```sql
 CREATE TABLE ai_context (
   id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
@@ -154,7 +161,7 @@ CREATE TABLE ai_context (
   token_count INT DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE,
   INDEX idx_session_type (session_id, context_type)
 );
@@ -163,6 +170,7 @@ CREATE TABLE ai_context (
 ## API Endpoints
 
 ### Authentication
+
 ```
 GET    /api/auth/google          # Initiate Google OAuth
 GET    /api/auth/google/callback # OAuth callback
@@ -171,6 +179,7 @@ GET    /api/auth/me              # Get current user
 ```
 
 ### Users
+
 ```
 GET    /api/users                # List users (admin)
 GET    /api/users/:id            # Get user profile
@@ -178,6 +187,7 @@ PUT    /api/users/:id            # Update user profile
 ```
 
 ### Characters
+
 ```
 GET    /api/characters           # List user's characters
 POST   /api/characters           # Create new character
@@ -188,6 +198,7 @@ POST   /api/characters/:id/level-up # Level up character
 ```
 
 ### Game Sessions
+
 ```
 GET    /api/sessions             # List available sessions
 POST   /api/sessions             # Create new session
@@ -201,6 +212,7 @@ POST   /api/sessions/:id/end     # End session
 ```
 
 ### Gameplay
+
 ```
 GET    /api/sessions/:id/messages          # Get session messages
 POST   /api/sessions/:id/messages          # Send message
@@ -210,6 +222,7 @@ GET    /api/sessions/:id/state             # Get game state
 ```
 
 ### AI Integration
+
 ```
 POST   /api/ai/generate-response           # Get AI GM response
 POST   /api/ai/generate-story              # Generate story element
@@ -221,6 +234,7 @@ PUT    /api/ai/context/:sessionId          # Update AI context
 ## Component Architecture
 
 ### Core Components
+
 1. **AppLayout** - Main application layout with navigation
 2. **AuthGuard** - Authentication wrapper component
 3. **CharacterCreator** - Character creation wizard
@@ -231,6 +245,7 @@ PUT    /api/ai/context/:sessionId          # Update AI context
 8. **AIGMInterface** - AI Game Master controls
 
 ### Page Components
+
 1. **LandingPage** - Homepage with project introduction
 2. **DashboardPage** - User dashboard
 3. **CharacterListPage** - Character management
@@ -254,10 +269,11 @@ PUT    /api/ai/context/:sessionId          # Update AI context
 ## AI Integration Patterns
 
 ### 1. Conversation Context Management
+
 ```typescript
 interface ConversationContext {
   messages: Array<{
-    role: 'user' | 'assistant' | 'system';
+    role: "user" | "assistant" | "system";
     content: string;
     timestamp: Date;
   }>;
@@ -271,6 +287,7 @@ interface ConversationContext {
 ```
 
 ### 2. Prompt Engineering Templates
+
 ```typescript
 const GMPromptTemplates = {
   narrative: `As the Game Master for a D&D session, continue the story based on:
@@ -278,26 +295,27 @@ const GMPromptTemplates = {
   Current situation: {currentSituation}
   Player actions: {playerActions}
   Generate a narrative response that advances the story.`,
-  
+
   npcResponse: `As {npcName}, respond to the players:
   NPC personality: {npcPersonality}
   Current mood: {currentMood}
   Player question: {playerQuestion}
   Generate an in-character response.`,
-  
+
   rulesAdjudication: `As a rules expert, determine the outcome:
   Action attempted: {action}
   Relevant rules: {rules}
   Character stats: {characterStats}
   Dice roll: {diceResult}
-  Determine if successful and describe the outcome.`
+  Determine if successful and describe the outcome.`,
 };
 ```
 
 ### 3. Response Processing
+
 ```typescript
 interface AIResponse {
-  type: 'narrative' | 'npc_dialogue' | 'rules_decision' | 'combat_resolution';
+  type: "narrative" | "npc_dialogue" | "rules_decision" | "combat_resolution";
   content: string;
   metadata: {
     npcName?: string;
@@ -312,38 +330,40 @@ interface AIResponse {
 ## Real-time Communication
 
 ### WebSocket Events
+
 ```typescript
 interface WebSocketEvents {
   // Connection
-  'connection': (socket: Socket) => void;
-  'disconnect': () => void;
-  
+  connection: (socket: Socket) => void;
+  disconnect: () => void;
+
   // Game Session
-  'session:join': (sessionId: string) => void;
-  'session:leave': (sessionId: string) => void;
-  'session:state-update': (state: GameState) => void;
-  
+  "session:join": (sessionId: string) => void;
+  "session:leave": (sessionId: string) => void;
+  "session:state-update": (state: GameState) => void;
+
   // Chat
-  'chat:message': (message: GameMessage) => void;
-  'chat:typing': (userId: string) => void;
-  
+  "chat:message": (message: GameMessage) => void;
+  "chat:typing": (userId: string) => void;
+
   // Dice
-  'dice:roll': (roll: DiceRoll) => void;
-  'dice:result': (result: DiceResult) => void;
-  
+  "dice:roll": (roll: DiceRoll) => void;
+  "dice:result": (result: DiceResult) => void;
+
   // Turns
-  'turn:change': (turn: TurnInfo) => void;
-  'turn:request': (userId: string) => void;
-  
+  "turn:change": (turn: TurnInfo) => void;
+  "turn:request": (userId: string) => void;
+
   // AI
-  'ai:response': (response: AIResponse) => void;
-  'ai:thinking': (sessionId: string) => void;
+  "ai:response": (response: AIResponse) => void;
+  "ai:thinking": (sessionId: string) => void;
 }
 ```
 
 ## Environment Variables
 
 ### Required Variables
+
 ```bash
 # Database
 DB_HOST=localhost
@@ -377,18 +397,21 @@ REDIS_URL=redis://localhost:6379
 ## Performance Considerations
 
 ### 1. Database Optimization
+
 - Index frequently queried columns
 - Use connection pooling
 - Implement query caching for static data
 - Regular database maintenance
 
 ### 2. AI Cost Management
+
 - Implement response caching
 - Rate limiting per user/session
 - Token usage monitoring
 - Fallback responses for rate limits
 
 ### 3. Real-time Performance
+
 - WebSocket connection pooling
 - Message batching for high-frequency updates
 - Client-side state management
@@ -397,18 +420,21 @@ REDIS_URL=redis://localhost:6379
 ## Security Considerations
 
 ### 1. Authentication & Authorization
+
 - JWT token expiration (24 hours)
 - Refresh token mechanism
 - Role-based access control
 - Session invalidation on logout
 
 ### 2. Data Protection
+
 - HTTPS enforcement
 - SQL injection prevention (parameterized queries)
 - XSS protection (input sanitization)
 - CSRF protection
 
 ### 3. API Security
+
 - Rate limiting
 - Request validation
 - Error message sanitization
@@ -417,21 +443,25 @@ REDIS_URL=redis://localhost:6379
 ## Testing Strategy
 
 ### 1. Unit Tests
+
 - Component testing (Vue Test Utils)
 - Utility function testing
 - API endpoint testing
 
 ### 2. Integration Tests
+
 - Database interaction tests
 - Authentication flow tests
 - AI integration tests
 
 ### 3. End-to-End Tests
+
 - User journey tests (Playwright)
 - Game session flow tests
 - Performance testing
 
 ### 4. AI Testing
+
 - Prompt effectiveness testing
 - Response quality evaluation
 - Cost optimization testing
@@ -439,22 +469,26 @@ REDIS_URL=redis://localhost:6379
 ## Deployment Architecture
 
 ### Development
+
 ```
 Local Machine → Docker Compose (MySQL, Redis) → Nuxt Dev Server
 ```
 
 ### Production
+
 ```
 Load Balancer → Multiple Nuxt Servers → MySQL Cluster → Redis Cluster
               ↘ CDN (Static Assets)
 ```
 
 ### Monitoring
+
 - Application performance monitoring (APM)
 - Error tracking (Sentry)
 - Log aggregation
 - AI cost monitoring
 
 ---
-*Last Updated: 2026-03-21*  
-*Document Version: 1.0*
+
+_Last Updated: 2026-03-21_  
+_Document Version: 1.0_

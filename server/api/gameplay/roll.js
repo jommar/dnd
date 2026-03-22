@@ -1,7 +1,7 @@
 // Dice rolling endpoint
-import { randomUUID } from 'node:crypto';
-import db from '~/lib/db.js';
-import { requireAuth } from '../../middleware/auth.js';
+import { randomUUID } from "node:crypto";
+import db from "~/lib/db.js";
+import { requireAuth } from "../../middleware/auth.js";
 
 export default defineEventHandler(async (event) => {
   try {
@@ -32,11 +32,17 @@ export default defineEventHandler(async (event) => {
     const modifier = match[3] ? parseInt(match[3]) : 0;
 
     if (count < 1 || count > 100) {
-      throw createError({ statusCode: 400, message: 'Number of dice must be between 1 and 100' });
+      throw createError({
+        statusCode: 400,
+        message: "Number of dice must be between 1 and 100",
+      });
     }
 
     if (sides < 2 || sides > 1000) {
-      throw createError({ statusCode: 400, message: 'Dice sides must be between 2 and 1000' });
+      throw createError({
+        statusCode: 400,
+        message: "Dice sides must be between 2 and 1000",
+      });
     }
 
     // Roll dice
@@ -51,7 +57,7 @@ export default defineEventHandler(async (event) => {
 
     // Store roll in database if session is provided
     if (sessionId) {
-      await db('dice_rolls').insert({
+      await db("dice_rolls").insert({
         id: randomUUID(),
         session_id: sessionId,
         user_id: userId,
@@ -59,7 +65,7 @@ export default defineEventHandler(async (event) => {
         dice_notation: notation,
         results: JSON.stringify(results),
         total: total,
-        reason: reason || '',
+        reason: reason || "",
       });
     }
 
@@ -74,16 +80,16 @@ export default defineEventHandler(async (event) => {
         total,
         rolledBy: userId,
         characterId: characterId || null,
-        reason: reason || '',
+        reason: reason || "",
         timestamp: new Date().toISOString(),
       },
     };
   } catch (error) {
     if (error.statusCode) throw error;
-    console.error('Error rolling dice:', error);
+    console.error("Error rolling dice:", error);
     throw createError({
       statusCode: 500,
-      message: 'Failed to roll dice',
+      message: "Failed to roll dice",
     });
   }
 });

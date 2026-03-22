@@ -4,28 +4,41 @@
       v-if="expanded"
       class="fixed inset-x-0 bottom-0 top-20 z-40 flex items-center justify-center bg-gray-950/80 px-3 py-4"
     >
-      <div class="flex h-full w-full max-w-6xl flex-col rounded-2xl border border-gray-700 bg-gray-900 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-gray-800 px-5 py-4">
+      <div
+        class="flex h-full w-full max-w-6xl flex-col rounded-2xl border border-gray-700 bg-gray-900 shadow-2xl"
+      >
+        <div
+          class="flex items-center justify-between border-b border-gray-800 px-5 py-4"
+        >
           <div>
             <h2 class="text-2xl font-bold text-white">Game Chat</h2>
-            <p class="mt-1 text-sm text-gray-400">Expanded conversation view for tabletop and tablet play.</p>
+            <p class="mt-1 text-sm text-gray-400">
+              Expanded conversation view for tabletop and tablet play.
+            </p>
           </div>
           <button
-            @click="closeExpanded"
             class="rounded bg-gray-800 px-3 py-2 text-sm text-gray-300 transition hover:bg-gray-700"
             title="Minimize chat"
             aria-label="Minimize chat"
+            @click="closeExpanded"
           >
             ⤡
           </button>
         </div>
         <div class="flex-1 overflow-hidden p-5">
           <div class="mb-4 flex items-center justify-between">
-            <div v-if="!canParticipateInSession" class="rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+            <div
+              v-if="!canParticipateInSession"
+              class="rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200"
+            >
               Join the session before sending or viewing session chat.
             </div>
-            <div v-else-if="!session.isGameMaster" class="rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100">
-              Player messages stay in chat until the session GM decides to trigger the AI response.
+            <div
+              v-else-if="!session.isGameMaster"
+              class="rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100"
+            >
+              Player messages stay in chat until the session GM decides to
+              trigger the AI response.
             </div>
           </div>
           <div class="flex h-[calc(100%-4.5rem)] flex-col">
@@ -52,26 +65,36 @@
                 @keyup.enter="handleSend"
               />
               <button
-                @click="handleSend"
                 :disabled="!canParticipateInSession || isChatBusy"
                 :class="[
                   'rounded-xl px-5 py-3 font-medium transition',
-                  canParticipateInSession && !isChatBusy ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-900/40 text-gray-400 cursor-not-allowed',
+                  canParticipateInSession && !isChatBusy
+                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                    : 'bg-blue-900/40 text-gray-400 cursor-not-allowed',
                 ]"
+                @click="handleSend"
               >
-                {{ isChatBusy ? 'Sending...' : 'Send' }}
+                {{ isChatBusy ? "Sending..." : "Send" }}
               </button>
               <button
                 v-if="canTriggerAi"
-                @click="handleTriggerAi"
-                :disabled="!aiConfigured || !hasPendingPlayerMessages || isChatBusy"
+                :disabled="
+                  !aiConfigured || !hasPendingPlayerMessages || isChatBusy
+                "
                 :class="[
                   'rounded-xl px-5 py-3 font-medium transition',
-                  aiConfigured && hasPendingPlayerMessages && !isChatBusy ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-emerald-950/40 text-gray-400 cursor-not-allowed',
+                  aiConfigured && hasPendingPlayerMessages && !isChatBusy
+                    ? 'bg-emerald-700 hover:bg-emerald-600 text-white'
+                    : 'bg-emerald-950/40 text-gray-400 cursor-not-allowed',
                 ]"
-                :title="hasPendingPlayerMessages ? 'Trigger the AI Game Master' : 'Wait for player messages before triggering the AI'"
+                :title="
+                  hasPendingPlayerMessages
+                    ? 'Trigger the AI Game Master'
+                    : 'Wait for player messages before triggering the AI'
+                "
+                @click="handleTriggerAi"
               >
-                {{ isChatBusy ? 'Thinking...' : 'Trigger AI' }}
+                {{ isChatBusy ? "Thinking..." : "Trigger AI" }}
               </button>
             </div>
           </div>
@@ -83,19 +106,26 @@
       <div class="mb-4 flex items-center justify-between gap-3">
         <h3 class="text-xl font-bold text-white">Game Chat</h3>
         <button
-          @click="openExpanded"
           class="rounded bg-gray-700 px-3 py-2 text-sm text-white transition hover:bg-gray-600"
           title="Maximize chat"
           aria-label="Maximize chat"
+          @click="openExpanded"
         >
           ⤢
         </button>
       </div>
-      <div v-if="!canParticipateInSession" class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200">
+      <div
+        v-if="!canParticipateInSession"
+        class="mb-4 rounded border border-amber-700 bg-amber-900/40 px-4 py-3 text-sm text-amber-200"
+      >
         Join the session before sending or viewing session chat.
       </div>
-      <div v-else-if="!session.isGameMaster" class="mb-4 rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100">
-        Player messages stay in chat until the session GM decides to trigger the AI response.
+      <div
+        v-else-if="!session.isGameMaster"
+        class="mb-4 rounded border border-blue-800 bg-blue-950/40 px-4 py-3 text-sm text-blue-100"
+      >
+        Player messages stay in chat until the session GM decides to trigger the
+        AI response.
       </div>
       <GameChatMessages
         ref="inlineMessagesRef"
@@ -119,26 +149,34 @@
           @keyup.enter="handleSend"
         />
         <button
-          @click="handleSend"
           :disabled="!canParticipateInSession || isChatBusy"
           :class="[
             'rounded-xl px-5 py-3 font-medium transition',
-            canParticipateInSession && !isChatBusy ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-900/40 text-gray-400 cursor-not-allowed',
+            canParticipateInSession && !isChatBusy
+              ? 'bg-blue-600 hover:bg-blue-700 text-white'
+              : 'bg-blue-900/40 text-gray-400 cursor-not-allowed',
           ]"
+          @click="handleSend"
         >
-          {{ isChatBusy ? 'Sending...' : 'Send' }}
+          {{ isChatBusy ? "Sending..." : "Send" }}
         </button>
         <button
           v-if="canTriggerAi"
-          @click="handleTriggerAi"
           :disabled="!aiConfigured || !hasPendingPlayerMessages || isChatBusy"
           :class="[
             'rounded-xl px-5 py-3 font-medium transition',
-            aiConfigured && hasPendingPlayerMessages && !isChatBusy ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-emerald-950/40 text-gray-400 cursor-not-allowed',
+            aiConfigured && hasPendingPlayerMessages && !isChatBusy
+              ? 'bg-emerald-700 hover:bg-emerald-600 text-white'
+              : 'bg-emerald-950/40 text-gray-400 cursor-not-allowed',
           ]"
-          :title="hasPendingPlayerMessages ? 'Trigger the AI Game Master' : 'Wait for player messages before triggering the AI'"
+          :title="
+            hasPendingPlayerMessages
+              ? 'Trigger the AI Game Master'
+              : 'Wait for player messages before triggering the AI'
+          "
+          @click="handleTriggerAi"
         >
-          {{ isChatBusy ? 'Thinking...' : 'Trigger AI' }}
+          {{ isChatBusy ? "Thinking..." : "Trigger AI" }}
         </button>
       </div>
     </div>
@@ -146,8 +184,8 @@
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from 'vue'
-import GameChatMessages from './GameChatMessages.vue'
+import { nextTick, ref, watch } from "vue";
+import GameChatMessages from "./GameChatMessages.vue";
 
 const props = defineProps({
   session: {
@@ -180,15 +218,15 @@ const props = defineProps({
   },
   deletingMessageId: {
     type: String,
-    default: '',
+    default: "",
   },
   rollingMessageId: {
     type: String,
-    default: '',
+    default: "",
   },
   selectingOptionMessageId: {
     type: String,
-    default: '',
+    default: "",
   },
   onSendMessage: {
     type: Function,
@@ -210,60 +248,60 @@ const props = defineProps({
     type: Function,
     default: null,
   },
-})
+});
 
-const expanded = ref(false)
-const chatInput = ref('')
-const inlineMessagesRef = ref(null)
-const modalMessagesRef = ref(null)
+const expanded = ref(false);
+const chatInput = ref("");
+const inlineMessagesRef = ref(null);
+const modalMessagesRef = ref(null);
 
 async function handleSend() {
-  const message = chatInput.value.trim()
-  if (!message) return
+  const message = chatInput.value.trim();
+  if (!message) return;
 
-  const didSend = await props.onSendMessage(message)
+  const didSend = await props.onSendMessage(message);
   if (didSend !== false) {
-    chatInput.value = ''
+    chatInput.value = "";
   }
 }
 
 async function handleTriggerAi() {
-  const didTrigger = await props.onTriggerAi(chatInput.value)
+  const didTrigger = await props.onTriggerAi(chatInput.value);
   if (didTrigger !== false) {
-    chatInput.value = ''
+    chatInput.value = "";
   }
 }
 
 function openExpanded() {
-  expanded.value = true
+  expanded.value = true;
 }
 
 function closeExpanded() {
-  expanded.value = false
+  expanded.value = false;
 }
 
 function scrollActiveViews() {
-  inlineMessagesRef.value?.scrollToBottom()
+  inlineMessagesRef.value?.scrollToBottom();
   if (expanded.value) {
-    modalMessagesRef.value?.scrollToBottom()
+    modalMessagesRef.value?.scrollToBottom();
   }
 }
 
 watch(
   () => props.messages.length,
   () => {
-    scrollActiveViews()
+    scrollActiveViews();
   },
-)
+);
 
 watch(expanded, async (isExpanded) => {
   if (isExpanded) {
-    await nextTick()
-    modalMessagesRef.value?.scrollToBottom()
-    return
+    await nextTick();
+    modalMessagesRef.value?.scrollToBottom();
+    return;
   }
 
-  await nextTick()
-  inlineMessagesRef.value?.scrollToBottom()
-})
+  await nextTick();
+  inlineMessagesRef.value?.scrollToBottom();
+});
 </script>

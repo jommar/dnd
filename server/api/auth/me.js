@@ -1,13 +1,13 @@
-import jwt from 'jsonwebtoken';
-import db from '~/lib/db';
-import { ensureDemoUser } from '../../middleware/auth.js';
+import jwt from "jsonwebtoken";
+import db from "~/lib/db";
+import { ensureDemoUser } from "../../middleware/auth.js";
 
 // GET /api/auth/me - Get current user info
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
-  
+
   // Handle SKIP_AUTHENTICATION
-  if (process.env.SKIP_AUTHENTICATION === 'true') {
+  if (process.env.SKIP_AUTHENTICATION === "true") {
     const user = await ensureDemoUser(event);
     return {
       success: true,
@@ -16,8 +16,8 @@ export default defineEventHandler(async (event) => {
   }
 
   // Try to get token from cookie or session
-  let token = getCookie(event, 'auth_token');
-  
+  let token = getCookie(event, "auth_token");
+
   if (!token && event.context.session) {
     token = event.context.session.token;
   }
@@ -25,19 +25,19 @@ export default defineEventHandler(async (event) => {
   if (!token) {
     return {
       success: false,
-      message: 'Not authenticated',
+      message: "Not authenticated",
       user: null,
     };
   }
 
   try {
     const decoded = jwt.verify(token, config.jwtSecret);
-    const user = await db('users').where({ id: decoded.userId }).first();
+    const user = await db("users").where({ id: decoded.userId }).first();
 
     if (!user || !user.is_active) {
       return {
         success: false,
-        message: 'User not found or inactive',
+        message: "User not found or inactive",
         user: null,
       };
     }
@@ -51,10 +51,10 @@ export default defineEventHandler(async (event) => {
         avatar_url: user.avatar_url,
       },
     };
-  } catch (error) {
+  } catch (_) {
     return {
       success: false,
-      message: 'Invalid token',
+      message: "Invalid token",
       user: null,
     };
   }

@@ -1,8 +1,8 @@
-import { OAuth2Client } from 'google-auth-library';
-import jwt from 'jsonwebtoken';
-import { v4 as uuidv4 } from 'uuid';
-import db from '~/lib/db';
-import { getGoogleCallbackUrl } from '../../../utils/google-oauth.js';
+import { OAuth2Client } from "google-auth-library";
+import jwt from "jsonwebtoken";
+import { v4 as uuidv4 } from "uuid";
+import db from "~/lib/db";
+import { getGoogleCallbackUrl } from "../../../utils/google-oauth.js";
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!code) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Missing authorization code',
+      statusMessage: "Missing authorization code",
     });
   }
 
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const client = new OAuth2Client(
     config.googleClientId,
     config.googleClientSecret,
-    redirectUri
+    redirectUri,
   );
 
   try {
@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
     const { sub: googleId, email, name, picture } = payload;
 
     // Check if user exists in database
-    let user = await db('users').where({ google_id: googleId }).first();
+    let user = await db("users").where({ google_id: googleId }).first();
 
     if (!user) {
       // Create new user
@@ -52,36 +52,36 @@ export default defineEventHandler(async (event) => {
         last_login_at: new Date(),
         is_active: true,
       };
-      await db('users').insert(user);
+      await db("users").insert(user);
     } else {
       // Update existing user
-      await db('users')
-        .where({ id: user.id })
-        .update({
-          display_name: name,
-          avatar_url: picture,
-          updated_at: new Date(),
-          last_login_at: new Date(),
-        });
-      
+      await db("users").where({ id: user.id }).update({
+        display_name: name,
+        avatar_url: picture,
+        updated_at: new Date(),
+        last_login_at: new Date(),
+      });
+
       // Fetch updated user
-      user = await db('users').where({ id: user.id }).first();
+      user = await db("users").where({ id: user.id }).first();
     }
 
     // Generate JWT token
     const token = jwt.sign(
       { userId: user.id, email: user.email },
       config.jwtSecret,
-      { expiresIn: '24h' }
+      {
+        expiresIn: "24h",
+      },
     );
 
     // Set token in cookie
-    setCookie(event, 'auth_token', token, {
+    setCookie(event, "auth_token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === "production",
       maxAge: 60 * 60 * 24, // 1 day
-      path: '/',
-      sameSite: 'lax',
+      path: "/",
+      sameSite: "lax",
     });
 
     // Update session if available
@@ -96,9 +96,9 @@ export default defineEventHandler(async (event) => {
     }
 
     // Redirect to dashboard
-    return sendRedirect(event, '/dashboard');
+    return sendRedirect(event, "/dashboard");
   } catch (error) {
-    console.error('Google OAuth callback error:', error);
-    return sendRedirect(event, '/?error=auth_failed');
+    console.error("Google OAuth callback error:", error);
+    return sendRedirect(event, "/?error=auth_failed");
   }
 });

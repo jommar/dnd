@@ -1,17 +1,23 @@
-import { randomUUID } from 'node:crypto';
-import db from '~/lib/db.js';
-import { requireAuth } from '../../../middleware/auth.js';
-import { fetchOrderedMessages } from '~/lib/messages.js';
+import { randomUUID } from "node:crypto";
+import db from "~/lib/db.js";
+import { requireAuth } from "../../../middleware/auth.js";
+import { fetchOrderedMessages } from "~/lib/messages.js";
 
-const messageTypes = new Set(['chat', 'action', 'dice_roll', 'system', 'gm_narrative']);
-const senderTypes = new Set(['player', 'gm', 'system']);
+const messageTypes = new Set([
+  "chat",
+  "action",
+  "dice_roll",
+  "system",
+  "gm_narrative",
+]);
+const senderTypes = new Set(["player", "gm", "system"]);
 
 function parseMetadata(value) {
   if (!value) {
     return null;
   }
 
-  if (typeof value === 'string') {
+  if (typeof value === "string") {
     try {
       return JSON.parse(value);
     } catch {
@@ -24,14 +30,14 @@ function parseMetadata(value) {
 
 function formatMessage(message, { userId, isGameMaster } = {}) {
   const metadata = parseMetadata(message.metadata);
-  let sender = 'System';
+  let sender = "System";
 
-  if (message.sender_type === 'player') {
-    sender = message.character_name || message.sender_name || 'Player';
-  } else if (message.sender_type === 'gm') {
-    sender = message.sender_name || 'AI Game Master';
-  } else if (message.message_type === 'gm_narrative') {
-    sender = 'AI Game Master';
+  if (message.sender_type === "player") {
+    sender = message.character_name || message.sender_name || "Player";
+  } else if (message.sender_type === "gm") {
+    sender = message.sender_name || "AI Game Master";
+  } else if (message.message_type === "gm_narrative") {
+    sender = "AI Game Master";
   }
 
   return {
@@ -48,34 +54,32 @@ function formatMessage(message, { userId, isGameMaster } = {}) {
     sequenceId: message.sequence_id,
     canDelete: Boolean(
       isGameMaster ||
-      (
-        message.sender_type === 'player' &&
-        message.message_type === 'chat' &&
-        message.sender_id === userId
-      )
+      (message.sender_type === "player" &&
+        message.message_type === "chat" &&
+        message.sender_id === userId),
     ),
     time: new Date(message.created_at).toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
+      hour: "2-digit",
+      minute: "2-digit",
     }),
   };
 }
 
 async function getSessionAccess(sessionId, userId) {
-  const session = await db('game_sessions')
-    .select('id', 'game_master_id')
+  const session = await db("game_sessions")
+    .select("id", "game_master_id")
     .where({ id: sessionId })
     .first();
 
   if (!session) {
     throw createError({
       statusCode: 404,
-      message: 'Session not found',
+      message: "Session not found",
     });
   }
 
-  const membership = await db('session_players')
-    .select('character_id')
+  const membership = await db("session_players")
+    .select("character_id")
     .where({ session_id: sessionId, user_id: userId })
     .first();
 
@@ -85,7 +89,7 @@ async function getSessionAccess(sessionId, userId) {
   if (!canAccess) {
     throw createError({
       statusCode: 403,
-      message: 'Join the session before accessing messages',
+      message: "Join the session before accessing messages",
     });
   }
 
@@ -105,65 +109,74 @@ export default defineEventHandler(async (event) => {
     if (!sessionId) {
       throw createError({
         statusCode: 400,
-        message: 'Session ID required',
+        message: "Session ID required",
       });
     }
 
-    const { isGameMaster, membership } = await getSessionAccess(sessionId, userId);
+    const { isGameMaster, membership } = await getSessionAccess(
+      sessionId,
+      userId,
+    );
 
-    if (method === 'GET') {
+    if (method === "GET") {
       const { limit = 100 } = getQuery(event);
       const normalizedLimit = Math.min(parseInt(limit, 10) || 100, 200);
       const messages = await fetchOrderedMessages(sessionId, {
-        order: 'asc',
+        order: "asc",
         limit: normalizedLimit,
       });
 
       return {
         success: true,
-        data: messages.map((message) => formatMessage(message, { userId, isGameMaster })),
+        data: messages.map((message) =>
+          formatMessage(message, { userId, isGameMaster }),
+        ),
       };
     }
 
-    if (method === 'POST') {
+    if (method === "POST") {
       const body = await readBody(event);
       const content = body.content?.trim();
 
       if (!content) {
         throw createError({
           statusCode: 400,
-          message: 'Message content is required',
+          message: "Message content is required",
         });
       }
 
-      const messageType = messageTypes.has(body.messageType) ? body.messageType : 'chat';
-      let senderType = senderTypes.has(body.senderType) ? body.senderType : 'player';
+      const messageType = messageTypes.has(body.messageType)
+        ? body.messageType
+        : "chat";
+      let senderType = senderTypes.has(body.senderType)
+        ? body.senderType
+        : "player";
 
-      if (senderType === 'player' && !membership && !isGameMaster) {
+      if (senderType === "player" && !membership && !isGameMaster) {
         throw createError({
           statusCode: 403,
-          message: 'Join the session before sending player messages',
+          message: "Join the session before sending player messages",
         });
       }
 
-      if ((senderType === 'gm' || senderType === 'system') && !isGameMaster) {
-        senderType = body.aiGenerated ? 'gm' : 'system';
+      if ((senderType === "gm" || senderType === "system") && !isGameMaster) {
+        senderType = body.aiGenerated ? "gm" : "system";
       }
 
       let characterId = null;
-      if (senderType === 'player') {
+      if (senderType === "player") {
         characterId = body.characterId || membership?.character_id || null;
 
         if (characterId) {
-          const character = await db('characters')
-            .select('id')
+          const character = await db("characters")
+            .select("id")
             .where({ id: characterId, user_id: userId })
             .first();
 
           if (!character) {
             throw createError({
               statusCode: 400,
-              message: 'Selected character is invalid for this user',
+              message: "Selected character is invalid for this user",
             });
           }
         }
@@ -174,24 +187,27 @@ export default defineEventHandler(async (event) => {
         id: messageId,
         session_id: sessionId,
         sender_type: senderType,
-        sender_id: senderType === 'player' || (senderType === 'gm' && isGameMaster) ? userId : null,
+        sender_id:
+          senderType === "player" || (senderType === "gm" && isGameMaster)
+            ? userId
+            : null,
         character_id: characterId,
         content,
         message_type: messageType,
         metadata: body.metadata ? JSON.stringify(body.metadata) : null,
       };
 
-      await db('game_messages').insert(insertData);
+      await db("game_messages").insert(insertData);
 
-      const createdMessage = await db('game_messages')
+      const createdMessage = await db("game_messages")
         .select(
-          'game_messages.*',
-          'characters.name as character_name',
-          'users.display_name as sender_name'
+          "game_messages.*",
+          "characters.name as character_name",
+          "users.display_name as sender_name",
         )
-        .leftJoin('characters', 'game_messages.character_id', 'characters.id')
-        .leftJoin('users', 'game_messages.sender_id', 'users.id')
-        .where('game_messages.id', messageId)
+        .leftJoin("characters", "game_messages.character_id", "characters.id")
+        .leftJoin("users", "game_messages.sender_id", "users.id")
+        .where("game_messages.id", messageId)
         .first();
 
       return {
@@ -200,19 +216,19 @@ export default defineEventHandler(async (event) => {
       };
     }
 
-    if (method === 'DELETE') {
+    if (method === "DELETE") {
       const body = await readBody(event);
       const messageId = body?.messageId;
 
       if (!messageId) {
         throw createError({
           statusCode: 400,
-          message: 'Message ID is required',
+          message: "Message ID is required",
         });
       }
 
-      const targetMessage = await db('game_messages')
-        .select('id', 'session_id', 'sender_type', 'sender_id', 'message_type')
+      const targetMessage = await db("game_messages")
+        .select("id", "session_id", "sender_type", "sender_id", "message_type")
         .where({
           id: messageId,
           session_id: sessionId,
@@ -222,23 +238,23 @@ export default defineEventHandler(async (event) => {
       if (!targetMessage) {
         throw createError({
           statusCode: 404,
-          message: 'Message not found',
+          message: "Message not found",
         });
       }
 
       const canDeleteOwnChat =
-        targetMessage.sender_type === 'player' &&
-        targetMessage.message_type === 'chat' &&
+        targetMessage.sender_type === "player" &&
+        targetMessage.message_type === "chat" &&
         targetMessage.sender_id === userId;
 
       if (!isGameMaster && !canDeleteOwnChat) {
         throw createError({
           statusCode: 403,
-          message: 'You can only delete your own chat messages',
+          message: "You can only delete your own chat messages",
         });
       }
 
-      await db('game_messages')
+      await db("game_messages")
         .where({
           id: messageId,
           session_id: sessionId,
@@ -255,14 +271,14 @@ export default defineEventHandler(async (event) => {
 
     throw createError({
       statusCode: 405,
-      message: 'Method not allowed',
+      message: "Method not allowed",
     });
   } catch (error) {
     if (error.statusCode) throw error;
-    console.error('Error handling session messages:', error);
+    console.error("Error handling session messages:", error);
     throw createError({
       statusCode: 500,
-      message: 'Failed to handle session messages',
+      message: "Failed to handle session messages",
     });
   }
 });
