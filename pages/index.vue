@@ -165,5 +165,5 @@
 </template>
 
 <script setup>
-const { user, login } = useAuth();
+const { user, login } = useAuth()
 </script>

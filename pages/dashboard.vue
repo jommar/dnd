@@ -29,7 +29,7 @@
             v-if="user.avatar_url"
             :src="user.avatar_url"
             class="w-16 h-16 rounded-full border-2 border-yellow-500/30"
-          />
+          >
           <div
             v-else
             class="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center text-2xl border-2 border-yellow-500/30"
@@ -249,7 +249,7 @@
                   :src="session.gameMaster.avatar"
                   class="w-6 h-6 rounded-full border border-gray-800"
                   :title="`GM: ${session.gameMaster.name}`"
-                />
+                >
                 <div
                   v-else
                   class="w-6 h-6 rounded-full bg-yellow-500 text-[10px] flex items-center justify-center font-bold text-gray-900 border border-gray-800"
@@ -289,52 +289,52 @@
 </template>
 
 <script setup>
-import DiceRoller from "../components/DiceRoller.vue";
+import DiceRoller from '../components/DiceRoller.vue'
 
-const { user } = useAuth();
-const characters = ref([]);
-const sessions = ref([]);
-const loadingCharacters = ref(true);
-const loadingSessions = ref(true);
+const { user } = useAuth()
+const characters = ref([])
+const sessions = ref([])
+const loadingCharacters = ref(true)
+const loadingSessions = ref(true)
 
 onMounted(async () => {
-  await Promise.all([loadCharacters(), loadSessions()]);
-});
+  await Promise.all([loadCharacters(), loadSessions()])
+})
 
 async function loadCharacters() {
   try {
-    const data = await $fetch("/api/characters");
-    characters.value = data.data || [];
+    const data = await $fetch('/api/characters')
+    characters.value = data.data || []
   } catch (error) {
-    console.error("Failed to load characters:", error);
+    console.error('Failed to load characters:', error)
   } finally {
-    loadingCharacters.value = false;
+    loadingCharacters.value = false
   }
 }
 
 async function loadSessions() {
   try {
-    const data = await $fetch("/api/sessions");
-    sessions.value = data.data || [];
+    const data = await $fetch('/api/sessions')
+    sessions.value = data.data || []
   } catch (error) {
-    console.error("Failed to load sessions:", error);
+    console.error('Failed to load sessions:', error)
   } finally {
-    loadingSessions.value = false;
+    loadingSessions.value = false
   }
 }
 
 function getStatusColor(status) {
   switch (status) {
-    case "active":
-      return "green";
-    case "pending":
-      return "yellow";
-    case "paused":
-      return "blue";
-    case "completed":
-      return "gray";
+    case 'active':
+      return 'green'
+    case 'pending':
+      return 'yellow'
+    case 'paused':
+      return 'blue'
+    case 'completed':
+      return 'gray'
     default:
-      return "primary";
+      return 'primary'
   }
 }
 </script>

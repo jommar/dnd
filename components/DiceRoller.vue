@@ -11,7 +11,7 @@
           placeholder="e.g., 2d6+3"
           class="flex-1 p-2 bg-gray-700 border border-gray-600 rounded"
           @keyup.enter="rollDice"
-        />
+        >
         <button
           class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded transition"
           :disabled="rolling"
@@ -100,93 +100,93 @@
 const props = defineProps({
   sessionId: {
     type: String,
-    default: "",
+    default: '',
   },
   characterId: {
     type: String,
-    default: "",
+    default: '',
   },
-});
+})
 
-const notation = ref("1d20");
-const rolling = ref(false);
-const currentRoll = ref(null);
-const recentRolls = ref([]);
-const error = ref("");
+const notation = ref('1d20')
+const rolling = ref(false)
+const currentRoll = ref(null)
+const recentRolls = ref([])
+const error = ref('')
 
 const quickButtons = [
-  { label: "1d20", notation: "1d20" },
-  { label: "2d6", notation: "2d6" },
-  { label: "3d6", notation: "3d6" },
-  { label: "4d6", notation: "4d6" },
-  { label: "1d100", notation: "1d100" },
-  { label: "1d12", notation: "1d12" },
-];
+  { label: '1d20', notation: '1d20' },
+  { label: '2d6', notation: '2d6' },
+  { label: '3d6', notation: '3d6' },
+  { label: '4d6', notation: '4d6' },
+  { label: '1d100', notation: '1d100' },
+  { label: '1d12', notation: '1d12' },
+]
 
 async function rollDice() {
   if (!notation.value.trim()) {
-    error.value = "Please enter dice notation";
-    return;
+    error.value = 'Please enter dice notation'
+    return
   }
 
-  rolling.value = true;
-  error.value = "";
+  rolling.value = true
+  error.value = ''
 
   try {
-    const response = await $fetch("/api/gameplay/roll", {
-      method: "POST",
+    const response = await $fetch('/api/gameplay/roll', {
+      method: 'POST',
       body: {
         notation: notation.value,
         sessionId: props.sessionId || undefined,
         characterId: props.characterId || undefined,
-        reason: "Manual roll",
+        reason: 'Manual roll',
       },
-    });
+    })
 
-    currentRoll.value = response.data;
-    recentRolls.value.unshift(response.data);
+    currentRoll.value = response.data
+    recentRolls.value.unshift(response.data)
 
     // Keep only last 10 rolls
     if (recentRolls.value.length > 10) {
-      recentRolls.value = recentRolls.value.slice(0, 10);
+      recentRolls.value = recentRolls.value.slice(0, 10)
     }
   } catch (err) {
-    error.value = err.data?.message || "Failed to roll dice";
-    console.error("Dice roll error:", err);
+    error.value = err.data?.message || 'Failed to roll dice'
+    console.error('Dice roll error:', err)
   } finally {
-    rolling.value = false;
+    rolling.value = false
   }
 }
 
 function quickRoll(notationValue) {
-  notation.value = notationValue;
-  rollDice();
+  notation.value = notationValue
+  rollDice()
 }
 
 // Load recent rolls from localStorage on mount
 onMounted(() => {
   try {
-    const saved = localStorage.getItem("dnd_recent_rolls");
+    const saved = localStorage.getItem('dnd_recent_rolls')
     if (saved) {
-      recentRolls.value = JSON.parse(saved);
+      recentRolls.value = JSON.parse(saved)
     }
   } catch (e) {
-    console.error("Failed to load recent rolls:", e);
+    console.error('Failed to load recent rolls:', e)
   }
-});
+})
 
 // Save recent rolls to localStorage
 watch(
   recentRolls,
   (newRolls) => {
     try {
-      localStorage.setItem("dnd_recent_rolls", JSON.stringify(newRolls));
+      localStorage.setItem('dnd_recent_rolls', JSON.stringify(newRolls))
     } catch (e) {
-      console.error("Failed to save recent rolls:", e);
+      console.error('Failed to save recent rolls:', e)
     }
   },
   { deep: true },
-);
+)
 </script>
 
 <style scoped>

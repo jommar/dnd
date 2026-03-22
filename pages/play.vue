@@ -245,303 +245,303 @@
 </template>
 
 <script setup>
-import DiceRoller from "../components/DiceRoller.vue";
-import PlayCharacterEditModal from "../components/play/CharacterEditModal.vue";
-import PlayCharacterPanel from "../components/play/CharacterPanel.vue";
-import PlayGameChatPanel from "../components/play/GameChatPanel.vue";
+import DiceRoller from '../components/DiceRoller.vue'
+import PlayCharacterEditModal from '../components/play/CharacterEditModal.vue'
+import PlayCharacterPanel from '../components/play/CharacterPanel.vue'
+import PlayGameChatPanel from '../components/play/GameChatPanel.vue'
 
-const route = useRoute();
-const runtimeConfig = useRuntimeConfig();
-const showChat = ref(true);
-const showCharacters = ref(true);
-const selectedCharacterId = ref("");
-const characters = ref([]);
-const selectedCharacter = ref(null);
-const characterEditMode = ref(false);
-const savingCharacter = ref(false);
-const messageRefreshHandle = ref(null);
-const sendingMessage = ref(false);
-const aiStreaming = ref(false);
-const deletingMessageId = ref("");
-const rollingMessageId = ref("");
-const selectingOptionMessageId = ref("");
-const joiningSession = ref(false);
-const sessionAccessChecked = ref(false);
-const attemptedStoredJoin = ref(false);
+const route = useRoute()
+const runtimeConfig = useRuntimeConfig()
+const showChat = ref(true)
+const showCharacters = ref(true)
+const selectedCharacterId = ref('')
+const characters = ref([])
+const selectedCharacter = ref(null)
+const characterEditMode = ref(false)
+const savingCharacter = ref(false)
+const messageRefreshHandle = ref(null)
+const sendingMessage = ref(false)
+const aiStreaming = ref(false)
+const deletingMessageId = ref('')
+const rollingMessageId = ref('')
+const selectingOptionMessageId = ref('')
+const joiningSession = ref(false)
+const sessionAccessChecked = ref(false)
+const attemptedStoredJoin = ref(false)
 const sessionId = computed(() => {
-  const value = route.query.session;
-  return typeof value === "string" ? value : "";
-});
-const aiConfigured = computed(() => Boolean(runtimeConfig.public.aiConfigured));
+  const value = route.query.session
+  return typeof value === 'string' ? value : ''
+})
+const aiConfigured = computed(() => Boolean(runtimeConfig.public.aiConfigured))
 const canParticipateInSession = computed(() =>
   Boolean(session.value.isPlayer || session.value.isGameMaster),
-);
-const canTriggerAi = computed(() => Boolean(session.value.isGameMaster));
+)
+const canTriggerAi = computed(() => Boolean(session.value.isGameMaster))
 const isChatBusy = computed(() =>
   Boolean(sendingMessage.value || aiStreaming.value),
-);
+)
 const hasPendingPlayerMessages = computed(() => {
   for (let index = chatMessages.value.length - 1; index >= 0; index -= 1) {
-    const message = chatMessages.value[index];
+    const message = chatMessages.value[index]
 
-    if (message.senderType === "gm" || message.messageType === "gm_narrative") {
-      return false;
+    if (message.senderType === 'gm' || message.messageType === 'gm_narrative') {
+      return false
     }
 
     if (
-      message.senderType === "player" &&
-      (message.messageType === "chat" ||
-        message.messageType === "action" ||
-        message.messageType === "dice_roll")
+      message.senderType === 'player' &&
+      (message.messageType === 'chat' ||
+        message.messageType === 'action' ||
+        message.messageType === 'dice_roll')
     ) {
-      return true;
+      return true
     }
   }
 
-  return false;
-});
+  return false
+})
 const hasStreamingAiMessage = computed(() =>
   chatMessages.value.some((message) => message.metadata?.streaming),
-);
+)
 const showJoinWarning = computed(
   () =>
     Boolean(sessionId.value) &&
     sessionAccessChecked.value &&
     !canParticipateInSession.value,
-);
+)
 
 const attributes = [
-  "strength",
-  "dexterity",
-  "constitution",
-  "intelligence",
-  "wisdom",
-  "charisma",
-];
+  'strength',
+  'dexterity',
+  'constitution',
+  'intelligence',
+  'wisdom',
+  'charisma',
+]
 
 const session = ref({
-  name: "Castle Ravenloft Adventure",
-  description: "A spooky adventure in the lands of Barovia",
-  status: "active",
+  name: 'Castle Ravenloft Adventure',
+  description: 'A spooky adventure in the lands of Barovia',
+  status: 'active',
   playerCount: 3,
   maxPlayers: 5,
   membershipCharacterId: null,
   isPlayer: false,
   isGameMaster: false,
-});
+})
 
-const chatMessages = ref([]);
-const JOINED_SESSIONS_KEY = "dnd_joined_sessions";
+const chatMessages = ref([])
+const JOINED_SESSIONS_KEY = 'dnd_joined_sessions'
 const raceOptions = [
-  "Human",
-  "Elf",
-  "Dwarf",
-  "Halfling",
-  "Orc",
-  "Gnome",
-  "Half-Elf",
-  "Half-Orc",
-  "Tiefling",
-  "Dragonborn",
-];
+  'Human',
+  'Elf',
+  'Dwarf',
+  'Halfling',
+  'Orc',
+  'Gnome',
+  'Half-Elf',
+  'Half-Orc',
+  'Tiefling',
+  'Dragonborn',
+]
 const classOptions = [
-  "Fighter",
-  "Warrior",
-  "Wizard",
-  "Rogue",
-  "Cleric",
-  "Bard",
-  "Monk",
-  "Paladin",
-  "Sorcerer",
-  "Warlock",
-];
+  'Fighter',
+  'Warrior',
+  'Wizard',
+  'Rogue',
+  'Cleric',
+  'Bard',
+  'Monk',
+  'Paladin',
+  'Sorcerer',
+  'Warlock',
+]
 
 function getStoredJoinedSessions() {
   try {
-    return JSON.parse(localStorage.getItem(JOINED_SESSIONS_KEY) || "{}");
+    return JSON.parse(localStorage.getItem(JOINED_SESSIONS_KEY) || '{}')
   } catch {
-    return {};
+    return {}
   }
 }
 
 function getStoredJoinedCharacterId(targetSessionId) {
-  if (!import.meta.client || !targetSessionId) return "";
-  const joinedSessions = getStoredJoinedSessions();
-  return joinedSessions[targetSessionId] || "";
+  if (!import.meta.client || !targetSessionId) return ''
+  const joinedSessions = getStoredJoinedSessions()
+  return joinedSessions[targetSessionId] || ''
 }
 
 function storeJoinedCharacterId(targetSessionId, characterId) {
-  if (!import.meta.client || !targetSessionId || !characterId) return;
-  const joinedSessions = getStoredJoinedSessions();
-  joinedSessions[targetSessionId] = characterId;
-  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions));
+  if (!import.meta.client || !targetSessionId || !characterId) return
+  const joinedSessions = getStoredJoinedSessions()
+  joinedSessions[targetSessionId] = characterId
+  localStorage.setItem(JOINED_SESSIONS_KEY, JSON.stringify(joinedSessions))
 }
 
 function startMessageRefresh() {
   if (messageRefreshHandle.value) {
-    window.clearInterval(messageRefreshHandle.value);
+    window.clearInterval(messageRefreshHandle.value)
   }
 
   if (sessionId.value && canParticipateInSession.value) {
     messageRefreshHandle.value = window.setInterval(
       () => {
-        loadMessages(false);
+        loadMessages(false)
       },
       aiStreaming.value || hasStreamingAiMessage.value ? 500 : 3000,
-    );
+    )
   }
 }
 
 function stopMessageRefresh() {
   if (messageRefreshHandle.value) {
-    window.clearInterval(messageRefreshHandle.value);
-    messageRefreshHandle.value = null;
+    window.clearInterval(messageRefreshHandle.value)
+    messageRefreshHandle.value = null
   }
 }
 
 onMounted(async () => {
-  await Promise.all([loadCharacters(), loadSession()]);
+  await Promise.all([loadCharacters(), loadSession()])
 
   if (!canParticipateInSession.value) {
-    const storedCharacterId = getStoredJoinedCharacterId(sessionId.value);
+    const storedCharacterId = getStoredJoinedCharacterId(sessionId.value)
     if (storedCharacterId && !attemptedStoredJoin.value) {
-      attemptedStoredJoin.value = true;
+      attemptedStoredJoin.value = true
       if (
         characters.value.some((character) => character.id === storedCharacterId)
       ) {
-        selectedCharacterId.value = storedCharacterId;
+        selectedCharacterId.value = storedCharacterId
       }
-      await joinCurrentSession(true);
+      await joinCurrentSession(true)
     }
   }
 
   if (canParticipateInSession.value) {
-    await loadMessages(true);
+    await loadMessages(true)
   }
 
-  startMessageRefresh();
-});
+  startMessageRefresh()
+})
 
 onBeforeUnmount(() => {
-  stopMessageRefresh();
-});
+  stopMessageRefresh()
+})
 
 watch(
   [aiStreaming, hasStreamingAiMessage, canParticipateInSession, sessionId],
   () => {
     if (sessionId.value && canParticipateInSession.value) {
-      startMessageRefresh();
+      startMessageRefresh()
     } else {
-      stopMessageRefresh();
+      stopMessageRefresh()
     }
   },
-);
+)
 
 async function loadCharacters() {
   try {
-    const data = await $fetch("/api/characters");
-    characters.value = data.data || [];
-    applyPreferredCharacterSelection();
+    const data = await $fetch('/api/characters')
+    characters.value = data.data || []
+    applyPreferredCharacterSelection()
   } catch (error) {
-    console.error("Failed to load characters:", error);
+    console.error('Failed to load characters:', error)
   }
 }
 
 async function loadSession() {
   if (!sessionId.value) {
-    sessionAccessChecked.value = true;
-    return;
+    sessionAccessChecked.value = true
+    return
   }
 
   try {
-    const response = await $fetch(`/api/sessions/${sessionId.value}`);
-    session.value = response.data;
-    applyPreferredCharacterSelection();
+    const response = await $fetch(`/api/sessions/${sessionId.value}`)
+    session.value = response.data
+    applyPreferredCharacterSelection()
   } catch (error) {
-    console.error("Failed to load session:", error);
+    console.error('Failed to load session:', error)
     chatMessages.value.unshift({
       id: Date.now(),
-      sender: "System",
-      text: "Unable to load the selected session. Using demo session details instead.",
+      sender: 'System',
+      text: 'Unable to load the selected session. Using demo session details instead.',
       time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
+        hour: '2-digit',
+        minute: '2-digit',
       }),
-    });
+    })
   } finally {
-    sessionAccessChecked.value = true;
+    sessionAccessChecked.value = true
   }
 }
 
 async function loadMessages() {
   if (!sessionId.value || !canParticipateInSession.value) {
-    chatMessages.value = [];
-    return;
+    chatMessages.value = []
+    return
   }
 
   try {
-    const response = await $fetch(`/api/sessions/${sessionId.value}/messages`);
-    const newMessages = response.data || [];
+    const response = await $fetch(`/api/sessions/${sessionId.value}/messages`)
+    const newMessages = response.data || []
     const filteredNewMessages = aiStreaming.value
       ? newMessages.filter(
           (message) => !(isAiMessage(message) && isStreamingAiMessage(message)),
         )
-      : newMessages;
-    const mergedMessages = [];
-    const seenIds = new Set();
+      : newMessages
+    const mergedMessages = []
+    const seenIds = new Set()
 
     for (const newMessage of filteredNewMessages) {
       if (newMessage.id && !seenIds.has(newMessage.id)) {
-        mergedMessages.push(newMessage);
-        seenIds.add(newMessage.id);
+        mergedMessages.push(newMessage)
+        seenIds.add(newMessage.id)
       }
     }
 
     for (const existingMessage of chatMessages.value) {
       if (existingMessage.id && !seenIds.has(existingMessage.id)) {
-        mergedMessages.push(existingMessage);
-        seenIds.add(existingMessage.id);
+        mergedMessages.push(existingMessage)
+        seenIds.add(existingMessage.id)
       }
     }
 
     mergedMessages.sort((a, b) => {
       if (a.sequenceId !== undefined && b.sequenceId !== undefined) {
-        return a.sequenceId - b.sequenceId;
+        return a.sequenceId - b.sequenceId
       }
       if (a.createdAt && b.createdAt) {
-        return new Date(a.createdAt) - new Date(b.createdAt);
+        return new Date(a.createdAt) - new Date(b.createdAt)
       }
       if (a.id && b.id) {
-        return a.id.localeCompare(b.id);
+        return a.id.localeCompare(b.id)
       }
-      return 0;
-    });
+      return 0
+    })
 
-    chatMessages.value = mergedMessages;
+    chatMessages.value = mergedMessages
   } catch (error) {
-    console.error("Failed to load messages:", error);
+    console.error('Failed to load messages:', error)
   }
 }
 
 async function joinCurrentSession(silent = false) {
-  if (!sessionId.value) return;
+  if (!sessionId.value) return
 
   if (!selectedCharacterId.value) {
     if (!silent) {
-      alert("Select or create a character before joining this session.");
+      alert('Select or create a character before joining this session.')
     }
-    return;
+    return
   }
 
   try {
-    joiningSession.value = true;
+    joiningSession.value = true
     const response = await $fetch(`/api/sessions/${sessionId.value}/join`, {
-      method: "POST",
+      method: 'POST',
       body: {
         characterId: selectedCharacterId.value,
       },
-    });
+    })
 
     session.value = {
       ...session.value,
@@ -553,35 +553,35 @@ async function joinCurrentSession(silent = false) {
         session.value.membershipCharacterName ||
         null,
       playerCount: response.data?.playerCount ?? session.value.playerCount,
-    };
-    sessionAccessChecked.value = true;
+    }
+    sessionAccessChecked.value = true
     storeJoinedCharacterId(
       sessionId.value,
       session.value.membershipCharacterId || selectedCharacterId.value,
-    );
-    applyPreferredCharacterSelection();
+    )
+    applyPreferredCharacterSelection()
 
-    await loadMessages(true);
-    startMessageRefresh();
+    await loadMessages(true)
+    startMessageRefresh()
   } catch (error) {
-    console.error("Failed to join session from play screen:", error);
+    console.error('Failed to join session from play screen:', error)
     if (!silent) {
-      alert(error.data?.message || error.message || "Failed to join session");
+      alert(error.data?.message || error.message || 'Failed to join session')
     }
   } finally {
-    joiningSession.value = false;
+    joiningSession.value = false
   }
 }
 
 function applyPreferredCharacterSelection() {
   if (characters.value.length === 0) {
-    selectedCharacter.value = null;
-    selectedCharacterId.value = "";
-    characterEditMode.value = false;
-    return;
+    selectedCharacter.value = null
+    selectedCharacterId.value = ''
+    characterEditMode.value = false
+    return
   }
 
-  const membershipCharacterId = session.value.membershipCharacterId;
+  const membershipCharacterId = session.value.membershipCharacterId
   const preferredCharacter =
     (membershipCharacterId &&
       characters.value.find(
@@ -590,243 +590,243 @@ function applyPreferredCharacterSelection() {
     characters.value.find(
       (character) => character.id === selectedCharacterId.value,
     ) ||
-    characters.value[0];
+    characters.value[0]
 
-  selectedCharacterId.value = preferredCharacter?.id || "";
-  selectedCharacter.value = preferredCharacter || null;
+  selectedCharacterId.value = preferredCharacter?.id || ''
+  selectedCharacter.value = preferredCharacter || null
 }
 
 watch(selectedCharacterId, (newId) => {
   selectedCharacter.value =
-    characters.value.find((character) => character.id === newId) || null;
-});
+    characters.value.find((character) => character.id === newId) || null
+})
 
 function startCharacterEditing() {
-  if (!selectedCharacter.value) return;
-  characterEditMode.value = true;
+  if (!selectedCharacter.value) return
+  characterEditMode.value = true
 }
 
 function cancelCharacterEdits() {
-  characterEditMode.value = false;
+  characterEditMode.value = false
 }
 
 async function saveCharacterEdits(updatedForm) {
-  if (!selectedCharacter.value?.id) return;
+  if (!selectedCharacter.value?.id) return
 
   try {
-    savingCharacter.value = true;
+    savingCharacter.value = true
     const response = await $fetch(
       `/api/characters/${selectedCharacter.value.id}`,
       {
-        method: "PUT",
+        method: 'PUT',
         body: updatedForm,
       },
-    );
+    )
 
-    const updatedCharacter = response.data;
+    const updatedCharacter = response.data
     characters.value = characters.value.map((character) =>
       character.id === updatedCharacter.id ? updatedCharacter : character,
-    );
-    selectedCharacter.value = updatedCharacter;
-    characterEditMode.value = false;
+    )
+    selectedCharacter.value = updatedCharacter
+    characterEditMode.value = false
   } catch (error) {
-    console.error("Failed to save character from play screen:", error);
-    alert(error.data?.message || error.message || "Failed to save character");
+    console.error('Failed to save character from play screen:', error)
+    alert(error.data?.message || error.message || 'Failed to save character')
   } finally {
-    savingCharacter.value = false;
+    savingCharacter.value = false
   }
 }
 
 async function deleteMessage(message) {
-  if (!message?.id || deletingMessageId.value) return;
+  if (!message?.id || deletingMessageId.value) return
 
   try {
-    deletingMessageId.value = message.id;
+    deletingMessageId.value = message.id
     await $fetch(`/api/sessions/${sessionId.value}/messages`, {
-      method: "DELETE",
+      method: 'DELETE',
       body: {
         messageId: message.id,
       },
-    });
+    })
     chatMessages.value = chatMessages.value.filter(
       (existingMessage) => existingMessage.id !== message.id,
-    );
+    )
   } catch (error) {
-    console.error("Failed to delete message:", error);
-    alert(error.data?.message || error.message || "Failed to delete message");
+    console.error('Failed to delete message:', error)
+    alert(error.data?.message || error.message || 'Failed to delete message')
   } finally {
-    deletingMessageId.value = "";
+    deletingMessageId.value = ''
   }
 }
 
 function getPlayerSenderName() {
-  return selectedCharacter.value?.name?.trim() || "You";
+  return selectedCharacter.value?.name?.trim() || 'You'
 }
 
 function isAiMessage(message) {
   return (
-    message.senderType === "gm" ||
-    message.messageType === "gm_narrative" ||
-    message.sender === "AI Game Master"
-  );
+    message.senderType === 'gm' ||
+    message.messageType === 'gm_narrative' ||
+    message.sender === 'AI Game Master'
+  )
 }
 
 function isStreamingAiMessage(message) {
-  return Boolean(message.metadata?.streaming);
+  return Boolean(message.metadata?.streaming)
 }
 
 function parseAiDirective(text) {
-  if (typeof text !== "string") return null;
+  if (typeof text !== 'string') return null
 
-  const normalized = text.trim();
-  if (!normalized) return null;
+  const normalized = text.trim()
+  if (!normalized) return null
 
-  const rollMatch = normalized.match(/^ROLL REQUIRED:\s*(.+)$/is);
+  const rollMatch = normalized.match(/^ROLL REQUIRED:\s*(.+)$/is)
   if (rollMatch) {
-    const remainder = rollMatch[1].trim();
-    const [summaryLine] = remainder.split("\n");
+    const remainder = rollMatch[1].trim()
+    const [summaryLine] = remainder.split('\n')
     return {
       summary: summaryLine.trim(),
       notation:
-        ["1d20", "2d6", "3d6", "4d6", "1d100", "1d12"].find((option) =>
-          new RegExp(`\\b${option}\\b`, "i").test(summaryLine),
-        ) || "",
-    };
+        ['1d20', '2d6', '3d6', '4d6', '1d100', '1d12'].find((option) =>
+          new RegExp(`\\b${option}\\b`, 'i').test(summaryLine),
+        ) || '',
+    }
   }
 
-  return null;
+  return null
 }
 
 function getStructuredDirective(message) {
-  const structured = message.metadata?.structured;
-  if (!structured?.needsRoll) return null;
+  const structured = message.metadata?.structured
+  if (!structured?.needsRoll) return null
 
   return {
-    summary: structured.rollInstruction || "",
+    summary: structured.rollInstruction || '',
     notation:
-      ["1d20", "2d6", "3d6", "4d6", "1d100", "1d12"].find((option) =>
+      ['1d20', '2d6', '3d6', '4d6', '1d100', '1d12'].find((option) =>
         structured.rollInstruction?.includes(option),
-      ) || "",
-  };
+      ) || '',
+  }
 }
 
 function getAiDirective(message) {
-  if (!isAiMessage(message)) return null;
-  return getStructuredDirective(message) || parseAiDirective(message.text);
+  if (!isAiMessage(message)) return null
+  return getStructuredDirective(message) || parseAiDirective(message.text)
 }
 
 function parseSseChunk(rawEvent) {
-  const lines = rawEvent.split(/\r?\n/);
-  let event = "message";
-  const dataLines = [];
+  const lines = rawEvent.split(/\r?\n/)
+  let event = 'message'
+  const dataLines = []
 
   for (const line of lines) {
-    if (!line || line.startsWith(":")) continue;
+    if (!line || line.startsWith(':')) continue
 
-    if (line.startsWith("event:")) {
-      event = line.slice(6).trim();
-      continue;
+    if (line.startsWith('event:')) {
+      event = line.slice(6).trim()
+      continue
     }
 
-    if (line.startsWith("data:")) {
-      dataLines.push(line.slice(5).trimStart());
+    if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trimStart())
     }
   }
 
-  const data = dataLines.join("\n");
-  let parsedData = data;
+  const data = dataLines.join('\n')
+  let parsedData = data
 
   if (data) {
     try {
-      parsedData = JSON.parse(data);
+      parsedData = JSON.parse(data)
     } catch {
-      parsedData = data;
+      parsedData = data
     }
   }
 
   return {
     event,
     data: parsedData || null,
-  };
+  }
 }
 
 function splitSseBuffer(buffer) {
-  const events = [];
-  let remaining = buffer;
+  const events = []
+  let remaining = buffer
 
   while (true) {
-    const match = remaining.match(/\r?\n\r?\n/);
+    const match = remaining.match(/\r?\n\r?\n/)
 
     if (!match || match.index == null) {
-      break;
+      break
     }
 
-    events.push(remaining.slice(0, match.index));
-    remaining = remaining.slice(match.index + match[0].length);
+    events.push(remaining.slice(0, match.index))
+    remaining = remaining.slice(match.index + match[0].length)
   }
 
   return {
     events,
     remaining,
-  };
+  }
 }
 
 async function postMessage(payload) {
   if (!sessionId.value) {
-    throw new Error("Session ID required for multiplayer chat");
+    throw new Error('Session ID required for multiplayer chat')
   }
 
   const response = await $fetch(`/api/sessions/${sessionId.value}/messages`, {
-    method: "POST",
+    method: 'POST',
     body: payload,
-  });
+  })
 
-  const message = response.data;
+  const message = response.data
   if (
     !chatMessages.value.some(
       (existingMessage) => existingMessage.id === message.id,
     )
   ) {
-    chatMessages.value.push(message);
+    chatMessages.value.push(message)
   }
 
-  return message;
+  return message
 }
 
 async function executeSuggestedRoll(message) {
-  const directive = getAiDirective(message);
+  const directive = getAiDirective(message)
   if (
     !directive?.notation ||
     rollingMessageId.value ||
     !canParticipateInSession.value
   ) {
-    return;
+    return
   }
 
   try {
-    rollingMessageId.value = message.id;
-    const rollResponse = await $fetch("/api/gameplay/roll", {
-      method: "POST",
+    rollingMessageId.value = message.id
+    const rollResponse = await $fetch('/api/gameplay/roll', {
+      method: 'POST',
       body: {
         notation: directive.notation,
         sessionId: sessionId.value || undefined,
         characterId: selectedCharacterId.value || undefined,
         reason: directive.summary,
       },
-    });
+    })
 
-    const roll = rollResponse.data;
+    const roll = rollResponse.data
     const rollDetails = [
       `${getPlayerSenderName()} rolls ${roll.notation}`,
       `for ${directive.summary}.`,
       `Result: ${roll.total}`,
-      `([${roll.results.join(", ")}${roll.modifier ? `${roll.modifier > 0 ? " +" : " "}${roll.modifier}` : ""}]).`,
-    ].join(" ");
+      `([${roll.results.join(', ')}${roll.modifier ? `${roll.modifier > 0 ? ' +' : ' '}${roll.modifier}` : ''}]).`,
+    ].join(' ')
 
     await postMessage({
       content: rollDetails,
-      messageType: "dice_roll",
-      senderType: "player",
+      messageType: 'dice_roll',
+      senderType: 'player',
       characterId: selectedCharacterId.value || undefined,
       metadata: {
         notation: roll.notation,
@@ -836,12 +836,12 @@ async function executeSuggestedRoll(message) {
         reason: directive.summary,
         sourceMessageId: message.id,
       },
-    });
+    })
   } catch (error) {
-    console.error("Failed to execute suggested roll:", error);
-    alert(error.data?.message || error.message || "Failed to roll dice");
+    console.error('Failed to execute suggested roll:', error)
+    alert(error.data?.message || error.message || 'Failed to roll dice')
   } finally {
-    rollingMessageId.value = "";
+    rollingMessageId.value = ''
   }
 }
 
@@ -851,168 +851,168 @@ async function chooseAiOption(message, option) {
     selectingOptionMessageId.value ||
     !canParticipateInSession.value
   ) {
-    return;
+    return
   }
 
   try {
-    selectingOptionMessageId.value = message.id;
+    selectingOptionMessageId.value = message.id
     await postMessage({
       content: option.text,
-      messageType: "chat",
-      senderType: "player",
+      messageType: 'chat',
+      senderType: 'player',
       characterId: selectedCharacterId.value || undefined,
       metadata: {
         sourceMessageId: message.id,
       },
-    });
+    })
   } catch (error) {
-    console.error("Failed to post AI option:", error);
+    console.error('Failed to post AI option:', error)
     alert(
       error.data?.message ||
         error.message ||
-        "Failed to send the chosen option",
-    );
+        'Failed to send the chosen option',
+    )
   } finally {
-    selectingOptionMessageId.value = "";
+    selectingOptionMessageId.value = ''
   }
 }
 
 async function streamAiResponse(playerPrompt) {
-  aiStreaming.value = true;
-  startMessageRefresh();
+  aiStreaming.value = true
+  startMessageRefresh()
 
-  const streamingMessageId = `streaming-${Date.now()}`;
+  const streamingMessageId = `streaming-${Date.now()}`
   const streamingMessage = {
     id: streamingMessageId,
     sessionId: sessionId.value,
-    senderType: "gm",
+    senderType: 'gm',
     senderId: null,
     characterId: null,
-    sender: "AI Game Master",
-    text: "...",
-    messageType: "gm_narrative",
+    sender: 'AI Game Master',
+    text: '...',
+    messageType: 'gm_narrative',
     metadata: {
       streaming: true,
       prompt: playerPrompt,
     },
     createdAt: new Date().toISOString(),
     time: new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
+      hour: '2-digit',
+      minute: '2-digit',
     }),
     canDelete: false,
-  };
+  }
 
   if (
     !chatMessages.value.some((message) => message.id === streamingMessageId)
   ) {
-    chatMessages.value.push(streamingMessage);
+    chatMessages.value.push(streamingMessage)
   }
 
-  const response = await fetch("/api/ai/generate", {
-    method: "POST",
+  const response = await fetch('/api/ai/generate', {
+    method: 'POST',
     headers: {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify({
       prompt: playerPrompt,
       sessionId: sessionId.value || undefined,
       stream: true,
     }),
-  });
+  })
 
   if (!response.ok) {
-    const payload = await response.json().catch(() => null);
+    const payload = await response.json().catch(() => null)
     chatMessages.value = chatMessages.value.filter(
       (message) => message.id !== streamingMessageId,
-    );
+    )
     throw new Error(
       payload?.message ||
         payload?.statusText ||
-        "AI Game Master is currently unavailable.",
-    );
+        'AI Game Master is currently unavailable.',
+    )
   }
 
   if (!response.body) {
     chatMessages.value = chatMessages.value.filter(
       (message) => message.id !== streamingMessageId,
-    );
-    throw new Error("Streaming response is not available in this browser.");
+    )
+    throw new Error('Streaming response is not available in this browser.')
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
 
   try {
     while (true) {
-      const { value, done } = await reader.read();
+      const { value, done } = await reader.read()
 
       if (done) {
-        break;
+        break
       }
 
-      buffer += decoder.decode(value, { stream: true });
-      const parsedBuffer = splitSseBuffer(buffer);
-      const rawEvents = parsedBuffer.events;
-      buffer = parsedBuffer.remaining;
+      buffer += decoder.decode(value, { stream: true })
+      const parsedBuffer = splitSseBuffer(buffer)
+      const rawEvents = parsedBuffer.events
+      buffer = parsedBuffer.remaining
 
       for (const rawEvent of rawEvents) {
-        const parsed = parseSseChunk(rawEvent);
+        const parsed = parseSseChunk(rawEvent)
 
-        if (!parsed.data) continue;
+        if (!parsed.data) continue
 
-        if (parsed.event === "token") {
+        if (parsed.event === 'token') {
           const streamingMessageIndex = chatMessages.value.findIndex(
             (message) => message.id === streamingMessageId,
-          );
+          )
           if (streamingMessageIndex !== -1) {
             const currentText =
-              chatMessages.value[streamingMessageIndex].text || "";
+              chatMessages.value[streamingMessageIndex].text || ''
             chatMessages.value[streamingMessageIndex].text =
-              `${currentText} ${parsed.data}`;
+              `${currentText} ${parsed.data}`
           }
-          await loadMessages(false);
-          continue;
+          await loadMessages(false)
+          continue
         }
 
-        if (parsed.event === "done") {
+        if (parsed.event === 'done') {
           chatMessages.value = chatMessages.value.filter(
             (message) => message.id !== streamingMessageId,
-          );
-          await loadMessages(false);
-          continue;
+          )
+          await loadMessages(false)
+          continue
         }
 
-        if (parsed.event === "error") {
+        if (parsed.event === 'error') {
           chatMessages.value = chatMessages.value.filter(
             (message) => message.id !== streamingMessageId,
-          );
+          )
           throw new Error(
-            typeof parsed.data === "string"
+            typeof parsed.data === 'string'
               ? parsed.data
               : parsed.data.message ||
-                  "AI Game Master is currently unavailable.",
-          );
+                  'AI Game Master is currently unavailable.',
+          )
         }
       }
     }
 
-    buffer += decoder.decode();
-    await loadMessages(false);
+    buffer += decoder.decode()
+    await loadMessages(false)
   } catch (error) {
     chatMessages.value = chatMessages.value.filter(
       (message) => message.id !== streamingMessageId,
-    );
-    throw error;
+    )
+    throw error
   } finally {
     try {
-      await reader.cancel();
+      await reader.cancel()
     } catch {
       // Reader may already be closed.
     }
-    aiStreaming.value = false;
-    startMessageRefresh();
+    aiStreaming.value = false
+    startMessageRefresh()
   }
 }
 
@@ -1021,123 +1021,123 @@ async function requestAiResponse(
   { postPlayerPrompt = false } = {},
 ) {
   if (!canParticipateInSession.value) {
-    alert("Join the session before asking the AI Game Master.");
-    return false;
+    alert('Join the session before asking the AI Game Master.')
+    return false
   }
 
   if (!canTriggerAi.value) {
-    alert("Only the session game master can trigger the AI Game Master.");
-    return false;
+    alert('Only the session game master can trigger the AI Game Master.')
+    return false
   }
 
   if (!hasPendingPlayerMessages.value) {
     alert(
-      "Wait for at least one player message before triggering the AI Game Master.",
-    );
-    return false;
+      'Wait for at least one player message before triggering the AI Game Master.',
+    )
+    return false
   }
 
   if (!aiConfigured.value) {
     alert(
-      "AI Game Master is not configured. Set OPENROUTER_API_KEY in .env and restart the app.",
-    );
-    return false;
+      'AI Game Master is not configured. Set OPENROUTER_API_KEY in .env and restart the app.',
+    )
+    return false
   }
 
   const normalizedPrompt =
-    playerPrompt.trim() || "What happens next in our adventure?";
+    playerPrompt.trim() || 'What happens next in our adventure?'
 
   if (postPlayerPrompt && playerPrompt.trim()) {
     await postMessage({
       content: normalizedPrompt,
-      messageType: "chat",
-      senderType: "player",
+      messageType: 'chat',
+      senderType: 'player',
       characterId: selectedCharacterId.value || undefined,
-    });
+    })
   }
 
-  await streamAiResponse(normalizedPrompt);
-  return true;
+  await streamAiResponse(normalizedPrompt)
+  return true
 }
 
 async function sendChatMessage(messageText) {
   if (!canParticipateInSession.value) {
-    alert("Join the session before sending messages.");
-    return false;
+    alert('Join the session before sending messages.')
+    return false
   }
 
-  if (!messageText.trim() || isChatBusy.value) return false;
+  if (!messageText.trim() || isChatBusy.value) return false
 
   try {
-    sendingMessage.value = true;
+    sendingMessage.value = true
     await postMessage({
       content: messageText.trim(),
-      messageType: "chat",
-      senderType: "player",
+      messageType: 'chat',
+      senderType: 'player',
       characterId: selectedCharacterId.value || undefined,
-    });
-    return true;
+    })
+    return true
   } catch (error) {
-    console.error("Failed to send chat message:", error);
-    alert(error.data?.message || error.message || "Failed to send message");
-    return false;
+    console.error('Failed to send chat message:', error)
+    alert(error.data?.message || error.message || 'Failed to send message')
+    return false
   } finally {
-    sendingMessage.value = false;
+    sendingMessage.value = false
   }
 }
 
 async function performAction(action) {
   if (!canParticipateInSession.value) {
-    alert("Join the session before performing actions.");
-    return;
+    alert('Join the session before performing actions.')
+    return
   }
 
   const actions = {
-    move: "You move carefully forward.",
-    attack: "You prepare an attack stance.",
-    cast: "You begin casting a spell.",
-    interact: "You examine your surroundings.",
-  };
+    move: 'You move carefully forward.',
+    attack: 'You prepare an attack stance.',
+    cast: 'You begin casting a spell.',
+    interact: 'You examine your surroundings.',
+  }
 
-  const message = actions[action] || "You perform an action.";
+  const message = actions[action] || 'You perform an action.'
 
   try {
     await postMessage({
       content: message,
-      messageType: "action",
-      senderType: "player",
+      messageType: 'action',
+      senderType: 'player',
       characterId: selectedCharacterId.value || undefined,
       metadata: {
         action,
         actor: getPlayerSenderName(),
       },
-    });
+    })
   } catch (error) {
-    console.error("Failed to send action:", error);
-    alert(error.data?.message || error.message || "Failed to perform action");
+    console.error('Failed to send action:', error)
+    alert(error.data?.message || error.message || 'Failed to perform action')
   }
 }
 
-async function askAI(draftMessage = "") {
+async function askAI(draftMessage = '') {
   try {
-    sendingMessage.value = true;
+    sendingMessage.value = true
     return await requestAiResponse(draftMessage, {
       postPlayerPrompt: Boolean(draftMessage.trim()),
-    });
+    })
   } catch (error) {
-    console.error("AI request failed:", error);
-    alert(error.data?.message || "AI Game Master is currently unavailable.");
-    return false;
+    console.error('AI request failed:', error)
+    alert(error.data?.message || 'AI Game Master is currently unavailable.')
+    return false
   } finally {
-    sendingMessage.value = false;
+    sendingMessage.value = false
   }
 }
 
 function toggleChat() {
-  showChat.value = !showChat.value;
+  showChat.value = !showChat.value
 }
 
 function toggleCharacters() {
-  showCharacters.value = !showCharacters.value;
+  showCharacters.value = !showCharacters.value
 }
 </script>

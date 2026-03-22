@@ -3,13 +3,13 @@
 
 export async function seed(knex) {
   // Deletes ALL existing entries
-  await knex("characters").del();
-  await knex("session_players").del();
-  await knex("game_messages").del();
-  await knex("dice_rolls").del();
-  await knex("ai_context").del();
-  await knex("game_sessions").del();
-  await knex("users").del();
+  await knex('characters').del()
+  await knex('session_players').del()
+  await knex('game_messages').del()
+  await knex('dice_rolls').del()
+  await knex('ai_context').del()
+  await knex('game_sessions').del()
+  await knex('users').del()
 
   // Note: In production, you'd seed with reference data like:
   // - Race options (Human, Elf, Dwarf, Halfling, etc.)
@@ -21,7 +21,7 @@ export async function seed(knex) {
   // For MVP, we'll keep seeding minimal and let users create their own data
   // The main focus is on the game mechanics, not prepopulated D&D content
 
-  console.log("Database seeded successfully!");
+  console.log('Database seeded successfully!')
 }
 
 // For more comprehensive seeding in the future:

@@ -1,50 +1,50 @@
-import db from "~/lib/db.js";
-import { requireAuth } from "../../middleware/auth.js";
+import db from '~/lib/db.js'
+import { requireAuth } from '../../middleware/auth.js'
 
 export default defineEventHandler(async (event) => {
   try {
-    const auth = await requireAuth(event);
-    const userId = auth.userId;
-    const sessionId = event.context.params?.id;
-    const method = getMethod(event);
+    const auth = await requireAuth(event)
+    const userId = auth.userId
+    const sessionId = event.context.params?.id
+    const method = getMethod(event)
 
     if (!sessionId) {
       throw createError({
         statusCode: 400,
-        message: "Session ID required",
-      });
+        message: 'Session ID required',
+      })
     }
 
-    const session = await db("game_sessions")
+    const session = await db('game_sessions')
       .select(
-        "game_sessions.*",
-        "users.display_name as game_master_name",
-        "users.avatar_url as game_master_avatar",
+        'game_sessions.*',
+        'users.display_name as game_master_name',
+        'users.avatar_url as game_master_avatar',
         db.raw(
-          "(SELECT COUNT(*) FROM session_players WHERE session_players.session_id = game_sessions.id) as player_count",
+          '(SELECT COUNT(*) FROM session_players WHERE session_players.session_id = game_sessions.id) as player_count',
         ),
       )
-      .leftJoin("users", "game_sessions.game_master_id", "users.id")
-      .where("game_sessions.id", sessionId)
-      .first();
+      .leftJoin('users', 'game_sessions.game_master_id', 'users.id')
+      .where('game_sessions.id', sessionId)
+      .first()
 
     if (!session) {
       throw createError({
         statusCode: 404,
-        message: "Session not found",
-      });
+        message: 'Session not found',
+      })
     }
 
-    if (method === "GET") {
-      const membership = await db("session_players")
+    if (method === 'GET') {
+      const membership = await db('session_players')
         .select(
-          "session_players.character_id",
-          "characters.name as character_name",
+          'session_players.character_id',
+          'characters.name as character_name',
         )
-        .leftJoin("characters", "session_players.character_id", "characters.id")
-        .where("session_players.session_id", sessionId)
-        .where("session_players.user_id", userId)
-        .first();
+        .leftJoin('characters', 'session_players.character_id', 'characters.id')
+        .where('session_players.session_id', sessionId)
+        .where('session_players.user_id', userId)
+        .first()
 
       return {
         success: true,
@@ -70,40 +70,40 @@ export default defineEventHandler(async (event) => {
           membershipCharacterId: membership?.character_id || null,
           membershipCharacterName: membership?.character_name || null,
         },
-      };
+      }
     }
 
-    if (method === "DELETE") {
+    if (method === 'DELETE') {
       if (session.game_master_id !== userId) {
         throw createError({
           statusCode: 403,
-          message: "Only the session creator can delete this session",
-        });
+          message: 'Only the session creator can delete this session',
+        })
       }
 
-      await db("game_sessions")
+      await db('game_sessions')
         .where({ id: sessionId, game_master_id: userId })
-        .del();
+        .del()
 
       return {
         success: true,
-        message: "Session deleted successfully",
+        message: 'Session deleted successfully',
         data: {
           id: sessionId,
         },
-      };
+      }
     }
 
     throw createError({
       statusCode: 405,
-      message: "Method not allowed",
-    });
+      message: 'Method not allowed',
+    })
   } catch (error) {
-    if (error.statusCode) throw error;
-    console.error("Error fetching session:", error);
+    if (error.statusCode) throw error
+    console.error('Error fetching session:', error)
     throw createError({
       statusCode: 500,
-      message: "Failed to fetch session",
-    });
+      message: 'Failed to fetch session',
+    })
   }
-});
+})

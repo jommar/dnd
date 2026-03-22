@@ -63,7 +63,7 @@
                 class="min-w-0 flex-1 rounded-xl border border-gray-600 bg-gray-700 p-3"
                 :disabled="!canParticipateInSession || isChatBusy"
                 @keyup.enter="handleSend"
-              />
+              >
               <button
                 :disabled="!canParticipateInSession || isChatBusy"
                 :class="[
@@ -147,7 +147,7 @@
           class="min-w-0 flex-1 rounded-xl border border-gray-600 bg-gray-700 p-3"
           :disabled="!canParticipateInSession || isChatBusy"
           @keyup.enter="handleSend"
-        />
+        >
         <button
           :disabled="!canParticipateInSession || isChatBusy"
           :class="[
@@ -184,8 +184,8 @@
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from "vue";
-import GameChatMessages from "./GameChatMessages.vue";
+import { nextTick, ref, watch } from 'vue'
+import GameChatMessages from './GameChatMessages.vue'
 
 const props = defineProps({
   session: {
@@ -218,15 +218,15 @@ const props = defineProps({
   },
   deletingMessageId: {
     type: String,
-    default: "",
+    default: '',
   },
   rollingMessageId: {
     type: String,
-    default: "",
+    default: '',
   },
   selectingOptionMessageId: {
     type: String,
-    default: "",
+    default: '',
   },
   onSendMessage: {
     type: Function,
@@ -248,60 +248,60 @@ const props = defineProps({
     type: Function,
     default: null,
   },
-});
+})
 
-const expanded = ref(false);
-const chatInput = ref("");
-const inlineMessagesRef = ref(null);
-const modalMessagesRef = ref(null);
+const expanded = ref(false)
+const chatInput = ref('')
+const inlineMessagesRef = ref(null)
+const modalMessagesRef = ref(null)
 
 async function handleSend() {
-  const message = chatInput.value.trim();
-  if (!message) return;
+  const message = chatInput.value.trim()
+  if (!message) return
 
-  const didSend = await props.onSendMessage(message);
+  const didSend = await props.onSendMessage(message)
   if (didSend !== false) {
-    chatInput.value = "";
+    chatInput.value = ''
   }
 }
 
 async function handleTriggerAi() {
-  const didTrigger = await props.onTriggerAi(chatInput.value);
+  const didTrigger = await props.onTriggerAi(chatInput.value)
   if (didTrigger !== false) {
-    chatInput.value = "";
+    chatInput.value = ''
   }
 }
 
 function openExpanded() {
-  expanded.value = true;
+  expanded.value = true
 }
 
 function closeExpanded() {
-  expanded.value = false;
+  expanded.value = false
 }
 
 function scrollActiveViews() {
-  inlineMessagesRef.value?.scrollToBottom();
+  inlineMessagesRef.value?.scrollToBottom()
   if (expanded.value) {
-    modalMessagesRef.value?.scrollToBottom();
+    modalMessagesRef.value?.scrollToBottom()
   }
 }
 
 watch(
   () => props.messages.length,
   () => {
-    scrollActiveViews();
+    scrollActiveViews()
   },
-);
+)
 
 watch(expanded, async (isExpanded) => {
   if (isExpanded) {
-    await nextTick();
-    modalMessagesRef.value?.scrollToBottom();
-    return;
+    await nextTick()
+    modalMessagesRef.value?.scrollToBottom()
+    return
   }
 
-  await nextTick();
-  inlineMessagesRef.value?.scrollToBottom();
-});
+  await nextTick()
+  inlineMessagesRef.value?.scrollToBottom()
+})
 </script>
